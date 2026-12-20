@@ -1,0 +1,83 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.4"
+
+      - name: Unpack doll assets
+        run: |
+          unzip -q cmd/muse-cleaner/assets.zip -d cmd/muse-cleaner
+          base64 -d winres/icon-256.png.b64 > winres/icon-256.png
+
+      - name: Vet (Windows target)
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: go vet ./...
+
+      - name: Compile tests (Windows target)
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          for p in $(go list ./...); do go test -c -o /dev/null "$p" || exit 1; done
+
+      - name: Generate Windows resources (icon, manifest, version)
+        run: |
+          go install github.com/tc-hib/go-winres@v0.3.3
+          "$(go env GOPATH)/bin/go-winres" make --arch amd64 --in ./winres/winres.json --out ./cmd/muse-cleaner/rsrc
+
+      - name: Build GUI + console binaries
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          VERSION=$(grep -o 'Version = "[^"]*"' cmd/muse-cleaner/main.go | cut -d'"' -f2)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          go build -trimpath -ldflags="-s -w -H windowsgui" -o "muse-cleaner-v$VERSION-gui.exe" ./cmd/muse-cleaner
+          go build -trimpath -ldflags="-s -w" -o "muse-cleaner-v$VERSION.exe" ./cmd/muse-cleaner
+          sha256sum "muse-cleaner-v$VERSION-gui.exe" "muse-cleaner-v$VERSION.exe" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: muse-cleaner-${{ env.VERSION }}
+          path: |
+            muse-cleaner-v${{ env.VERSION }}-gui.exe
+            muse-cleaner-v${{ env.VERSION }}.exe
+            SHA256SUMS.txt
+
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            muse-cleaner-v${{ env.VERSION }}-gui.exe
+            muse-cleaner-v${{ env.VERSION }}.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "muse-cleaner-v$VERSION-gui.exe" "muse-cleaner-v$VERSION.exe" SHA256SUMS.txt --title "Muse Cleaner $GITHUB_REF_NAME" --notes "Official build from GitHub Actions. Verify your download against SHA256SUMS.txt and the build-provenance attestation. Source: AGPL-3.0-only."
