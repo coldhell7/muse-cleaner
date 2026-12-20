@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Telegram support group
+    url: https://t.me/WildlandsGP
+    about: Fastest help and discussion
+  - name: Telegram channel
+    url: https://t.me/dallrep
+    about: Release announcements
+  - name: Security reports
+    url: https://github.com/dalroot/muse-cleaner/security/advisories/new
+    about: Report vulnerabilities privately
