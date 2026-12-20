@@ -1,0 +1,7 @@
+*.exe
+*.syso
+SHA256SUMS.txt
+cmd/muse-cleaner/assets/
+winres/icon-256.png
+work/
+logs/
