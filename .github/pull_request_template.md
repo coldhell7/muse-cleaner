@@ -1,18 +1,40 @@
-## What this changes
+## Summary
 
-<!-- One concern per PR. What and why. -->
+<!-- What this PR does and why, in plain words. One concern per PR. -->
 
-## Checklist
+## Changes
 
-- [ ] `go vet` clean, both binaries build, tests compile (CI will verify)
-- [ ] Core guarantees intact (never launch unfenced / Iran exit; atomic
-      apply + read-back verify + rollback; patcher version-gated with
-      SHA-256 backups)
+<!-- File by file: what changed and the mechanism behind it. -->
+
+## Authorship & transparency
+
+- **Written by:** <!-- exact model or person, e.g. Muse Spark 1.3 (Muse by Meta), acting as JollyMuse -->
+- **Date/time:** <!-- YYYY-MM-DD HH:MM Asia/Tehran (HH:MM UTC) -->
+- **Directed by:** dalroot
+- **Reviewed by:** <!-- Muse review + dalroot final review -->
+
+## Verification
+
+<!-- Exact commands run and their results. State what was NOT verified. -->
+
+- [ ] `go vet` clean, both binaries build, tests compile (CI verifies)
+- [ ] Live test performed or explicitly pending (say which, and where)
+
+## Guarantees checklist
+
+- [ ] Core guarantees intact (never launch unfenced / blocked exit;
+      atomic apply + read-back verify + rollback; patcher version-gated
+      with SHA-256 backups)
 - [ ] No new network egress, telemetry, or phone-home
 - [ ] Tests added/updated for fence, range, or patcher logic changes
 - [ ] GUI changes: exercised and described (screenshots if visual)
 - [ ] Commits signed off (`git commit -s`)
 
-## Notes for the reviewer
+## Risks & notes
 
-<!-- Anything non-obvious: mechanism, trade-offs, AI assistance used. -->
+<!-- Trade-offs, failure modes, rollback path, anything non-obvious. -->
+
+## Handoff
+
+- **Live test:** Antigravity agent (Windows PC) — <!-- what to run, expected result -->
+- **Final review:** dalroot

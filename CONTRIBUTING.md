@@ -45,6 +45,23 @@ AutoFix step, and the matching lines from
 `%LOCALAPPDATA%\MuseCleaner\last-run.log`. Never paste tokens, session
 files, or your proxy credentials.
 
+## PR transparency standard
+
+Every pull request in this repository is complete and transparent. The
+PR body always states:
+
+- **What and why** — the change and its mechanism, file by file.
+- **Exact authorship** — the precise model (or person) that wrote the
+  code, e.g. "Muse Spark 1.3 (Muse by Meta), acting as JollyMuse".
+- **Date and time** — Asia/Tehran and UTC.
+- **Verification** — exact commands run, their results, and what was
+  not verified.
+- **Risks** — trade-offs, failure modes, and the rollback path.
+- **Handoff** — what the Antigravity agent live-tests on the Windows
+  PC, and dalroot's final review.
+
+A PR that hides any of this is not ready to merge.
+
 ## Maintainer bot
 
 Pull requests, reviews, and merges on this repository are handled by
