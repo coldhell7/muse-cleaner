@@ -64,9 +64,8 @@ go-winres make --arch amd64 --in ./winres/winres.json --out ./cmd/muse-cleaner/r
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o muse-cleaner-gui.exe ./cmd/muse-cleaner
 ```
 
-(The doll animation frames and the icon PNG are stored base64-encoded so
-the repository can be managed with text tooling; CI decodes them the same
-way.)
+(The doll animation frames ship as `assets.zip`; the icon PNG is stored
+base64-encoded. CI unpacks both the same way.)
 
 ## Contributing
 
