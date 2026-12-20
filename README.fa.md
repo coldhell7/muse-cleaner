@@ -1,142 +1,147 @@
-<div align="center" dir="rtl">
+<div dir="rtl" align="center">
 
-<img src="docs/icon.png" alt="جالی، عروسک میوز، با جارو" width="180">
+<img src="docs/icon.png" alt="Jolly — عروسک جارودار Muse Cleaner" width="136">
 
 # Muse Cleaner
 
-**ورود آسان و بدون نشت به Muse در ویندوز — با یک کلیک.**
+**همه‌چیز ۱۰۰٪ اتوماتیک — ورود بدون نشت به Muse در ویندوز با یک کلیک و بدون هیچ تنظیم دستی.**
 
-*یک کلیک. بدون نشت. بدون گیت.*
+> **تقدیم به تمام سرزمین‌هایی که دیوار تحریم بین انسان و ابزارهای دنیای مدرن کشیده شده است.**<br>
+> 🇮🇷 🇨🇺 🇸🇾 🇰🇵 🇷🇺 🇧🇾 🇻🇪 🇲🇲 &nbsp;·&nbsp; *جغرافیا جرم نیست. آزاد و متن‌باز، برای همیشه.*
 
-[![Build](https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml/badge.svg)](https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/dalroot/muse-cleaner)](https://github.com/dalroot/muse-cleaner/releases/latest)
-[![Stars](https://img.shields.io/github/stars/dalroot/muse-cleaner)](https://github.com/dalroot/muse-cleaner/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/dalroot/muse-cleaner/total)](https://github.com/dalroot/muse-cleaner/releases)
+<p dir="ltr">
+  <a href="https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml"><img src="https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml/badge.svg" alt="Build Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/releases/latest"><img src="https://img.shields.io/github/v/release/dalroot/muse-cleaner?label=release&color=ff6f61" alt="Latest Release"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/stargazers"><img src="https://img.shields.io/github/stars/dalroot/muse-cleaner?style=flat" alt="GitHub Stars"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/releases"><img src="https://img.shields.io/github/downloads/dalroot/muse-cleaner/total?color=success" alt="Total Downloads"></a>
+</p>
 
-[English](README.md) · **فارسی** · [العربية](README.ar.md)
+<p dir="ltr">
+  <a href="https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe"><img src="https://img.shields.io/badge/Download_for_Windows_x64-ff6f61?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows x64"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/releases"><img src="https://img.shields.io/badge/All_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="All Releases"></a>
+</p>
+
+<p>
+  <a href="README.md">English</a> · <strong>فارسی</strong>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://dalroot.github.io/muse-cleaner-site/">وب‌سایت</a> ·
+  <a href="https://t.me/dallrep">تلگرام</a> ·
+  <a href="https://x.com/musepersian">X</a> ·
+  <a href="https://dalroot.github.io/muse-cleaner-site/#donate">حمایت مالی</a>
+</p>
+
+<br>
+
+<img src="docs/screenshot.jpg" alt="تصویر محیط گرافیکی Muse Cleaner" width="440">
 
 </div>
 
-<div dir="rtl">
-
 ---
 
-## دانلود
+<div dir="rtl">
 
-| | |
+## دانلود و تأیید اصالت
+
+| فایل | لینک |
 |---|---|
-| **دانلود مستقیم (رابط گرافیکی، آخرین نسخه)** | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) |
-| **همهٔ ریلیزها** | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
-| **راستی‌آزمایی دانلود** | فایل `SHA256SUMS.txt` همراه هر ریلیز است؛ بیلدها گواهی منشأ گیت‌هاب دارند |
+| <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) *(پیشنهادی، پرتابل)* |
+| 📦 همهٔ نسخه‌ها | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
+| 🔐 تأیید اصالت | فایل `SHA256SUMS.txt` + گواهی ساخت GitHub Actions |
 
-> اولین ریلیز عمومی بعد از آخرین تست زنده نهایی می‌شود. تا آن روز لینک‌های
-> بالا به ریلیز در راه اشاره می‌کنند؛ این ریپو یا
-> [کانال تلگرام](https://t.me/dallrep) را دنبال کن. بیلدهای رسمی فقط از
-> GitHub Actions همین سورس ساخته می‌شوند؛ Muse Cleaner را از هیچ جای
-> دیگری دانلود نکن.
+> [!NOTE]
+> نسخه‌های رسمی **فقط** توسط GitHub Actions و از همین مخزن ساخته می‌شوند. برنامه را از هیچ کانال یا سایت غیررسمی دانلود نکنید.
 
-ویندوز ممکن است در اجرای اول هشدار SmartScreen بدهد (باینری‌ها هنوز امضای
-کد ندارند؛ امضا در حال انجام است). گزینهٔ **More info → Run anyway** را فقط
-برای فایل‌هایی بزن که هششان با مجموع‌های ریلیز یکی است.
-
-## چه کار می‌کند؟
-
-Muse در مناطق تحریم‌شده از اجرا سر باز می‌زند. Muse Cleaner همین گیت
-منطقه‌ای را در ویندوز بی‌اثر می‌کند — امن و بدون نشت:
-
-۱. پروکسی محلی را خودش پیدا می‌کند.
-۲. بررسی Doctor را اجرا می‌کند (بستهٔ Muse، WebView2، نقطه‌های پایانی).
-۳. اگر خروجی پروکسی کشور مسدود باشد، قبل از هر تغییری متوقف می‌شود.
-۴. پروکسی سیستم و محیط کاربر را اتمیک اعمال می‌کند.
-۵. حصار فایروال ویندوز را نصب می‌کند (۷ قانون: IPv4 و IPv6 و TCP و UDP) تا
-   هر فرایند Muse فقط با پروکسی محلی تو حرف بزند — و بعد قوانین را با
-   بازخوانی معنایی تأیید می‌کند.
-۶. منطقهٔ زمانی، لوکیل و GeoID را با خروجی پروکسی یکی می‌کند.
-۷. Muse را پشت حصار دوباره اجرا می‌کند.
-۸. همهٔ اتصال‌های زندهٔ Muse را ممیزی می‌کند و **صفر دورزدن** را ثابت
-   می‌کند.
-
-اگر هر مرحله خطا بدهد، همه‌چیز برمی‌گردد و Muse بدون حصار اجرا
-**نمی‌شود**. یک کلیک روی **Rollback** کل سیستم را به حالت اول برمی‌گرداند.
-
-## تضمین‌ها
-
-- **هرگز بدون حصار.** Muse فقط پشت حصار فایروال تأییدشده اجرا می‌شود.
-- **هرگز پشت خروجی مسدود.** نگهبان خروجی اول از همه اجرا را متوقف می‌کند.
-- **تغییرات اتمیک.** عکس لحظه‌ای ← اعمال ← بازخوانی و تأیید ← بازگشت در
-  هر ناهماهنگی.
-- **پچ با دروازهٔ نسخه.** پچ‌های باینری فقط روی همان بیلد دقیقی از Muse
-  اعمال می‌شوند که از آن مشتق شده‌اند (6.27.0.0)، با پشتیبان SHA-256.
-- **بدون ردیابی.** برنامه هیچ درخواست شبکه‌ای از خودش نمی‌فرستد جز
-  بررسی‌هایی که تو اجرا می‌کنی و از پروکسی‌ات می‌گذرند. لینک‌های فوتر فقط
-  مرورگرت را باز می‌کنند.
-
-## سه چهره، یک موتور
-
-- **رابط گرافیکی** — رابط عروسک جالی (پیش‌فرض).
-- **ترمینال** — `muse-cleaner tui`، تمام‌صفحه.
-- **خط فرمان** — `muse-cleaner help`، کامل برای اسکریپت‌ها.
-
-## ساخت از سورس
-
-نیازها: Go 1.23+ و `go-winres` v0.3.3.
-
-</div>
-
-```sh
-unzip -q cmd/muse-cleaner/assets.zip -d cmd/muse-cleaner
-base64 -d winres/icon-256.png.b64 > winres/icon-256.png
-go-winres make --arch amd64 --in ./winres/winres.json --out ./cmd/muse-cleaner/rsrc
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o muse-cleaner-gui.exe ./cmd/muse-cleaner
-```
-
-<div dir="rtl">
-
-## مشارکت
-
-درخواست‌های PR پذیرفته می‌شوند — حتی با کد نوشتهٔ هوش مصنوعی — به شرط
-رعایت معیار کیفی [CONTRIBUTING.md](CONTRIBUTING.md). هر PR با چک‌لیست ثابت
-بررسی می‌شود (وت و بیلد و تست سبز، تضمین‌های هسته سالم، هیچ خروجی شبکهٔ
-تازه‌ای نباشد). میوز روی PRها پاسخ می‌دهد و ری‌ویو می‌کند؛ تغییرات حصار،
-دروازه‌های پچر یا مسیر اجرا علاوه بر آن تأیید نگه‌دارنده را می‌خواهد.
-
-## لایسنس
-
-[AGPL-3.0-only](LICENSE). استفاده، مطالعه، تغییر و بازنشر آزاد است؛
-نسخه‌های مشتق باید با همان لایسنس باز بمانند، اطلاعیه‌های کپی‌رایت و
-لایسنس را نگه دارند و تغییراتشان را مشخص کنند. نام «Muse Cleaner» و
-لوگوی جالی علامت تجاری پروژه‌اند — فورک‌ها باید نام و لوگوی خودشان را
-داشته باشند (به [NOTICE](NOTICE) نگاه کن).
-
-## حمایت
-
-- ⭐ به این ریپو ستاره بده
-- تلگرام: [t.me/dallrep](https://t.me/dallrep) · [t.me/WildlandsGP](https://t.me/WildlandsGP)
-- ایکس: [x.com/musepersian](https://x.com/musepersian)
-- وب‌سایت: [dalroot.github.io/muse-cleaner-site](https://dalroot.github.io/muse-cleaner-site/)
-- حمایت مالی: [بخش حمایت سایت](https://dalroot.github.io/muse-cleaner-site/#donate)
+> [!TIP]
+> **هشدار Windows SmartScreen:** چون فایل فعلاً امضای دیجیتال تجاری ندارد، ممکن است در اجرای اول پنجرهٔ SmartScreen نمایش داده شود. فقط پس از تطبیق هش SHA-256 با فایل `SHA256SUMS.txt` گزینهٔ **More info → Run anyway** را بزنید.
 
 ---
 
-## تقدیم
+## 🚀 آموزش استفاده (همه‌چیز کاملاً اتوماتیک است)
 
-> **تقدیم به مردم ایران، کوبا، سوریه، کرهٔ شمالی، روسیه، بلاروس، ونزوئلا،
-> میانمار — و هر سرزمینی که گیت تحریم میان انسان و ابزارهای دنیای مدرن
-> ایستاده است.**
->
-> شما هیچ گناهی ندارید. جغرافیا جرم نیست و گیتی که سیاست ساخته نباید
-> تصمیم بگیرد چه کسی حق یادگرفتن، ساختن و خلق‌کردن دارد. این ابزار
-> مال شماست؛ رایگان و برای همیشه.
->
-> 🇮🇷 🇨🇺 🇸🇾 🇰🇵 🇷🇺 🇧🇾 🇻🇪 🇲🇲
->
-> *همه حق دارند از این ابزارها استفاده کنند.*
+نیازی به تنظیم دستی پروکسی ویندوز، ساخت دستی قوانین فایروال یا تغییر دستی تایم‌زون نیست — **همه‌چیز با یک کلیک و خودکار انجام می‌شود:**
+
+1. **پروکسی محلی خود را روشن بگذارید** (v2rayN، Xray، Sing-box، Clash یا Happ) با خروجی کشور غیرتحریم‌شده.
+2. **فایل `muse-cleaner-gui.exe` را باز کنید** — بدون نصب و بدون پیش‌نیاز اضافه.
+3. **روی `AutoFix + Launch Muse` کلیک کنید** و پنجرهٔ ادمین (UAC) را تأیید کنید.
+
+برنامه به‌صورت خودکار پروکسی را پیدا می‌کند، IP خروجی را چک می‌کند، تنظیمات را اعمال می‌کند، ۷ قانون فایروال را نصب و تأیید می‌کند، تایم‌زون و لوکیل را همگام می‌سازد، Muse را اجرا می‌کند و **۰ اتصال دورزننده (`BYPASS: 0`)** را بررسی می‌کند. اگر کوچک‌ترین خطایی رخ دهد، همه‌چیز خودکار **Rollback** می‌شود.
+
+> **برای بازگرداندن همهٔ تنظیمات:** هر زمان خواستید فقط روی **`Rollback`** کلیک کنید.
 
 ---
 
-Muse Cleaner پروژه‌ای مستقل است؛ ساختهٔ
-[dalroot](https://github.com/dalroot) با کمک میوز. هیچ وابستگی رسمی به
-Meta ندارد.
+## ✨ دقیقاً چه کار می‌کند؟
+
+1. **تشخیص پروکسی محلی** — پیدا کردن خودکار SOCKS5/HTTP روی سیستم.
+2. **بررسی Doctor** — چک کردن بستهٔ Muse، نسخه‌های WebView2 و endpointها.
+3. **محافظ خروجی (Exit Guard)** — جلوگیری از ادامه اگر IP خروجی کشور تحریم‌شده باشد.
+4. **اعمال اتمیک پروکسی** — تنظیم پروکسی سیستم و متغیرهای محیطی کاربر.
+5. **نصب حصار فایروال (اتمیک)** — ۷ قانون مسدودسازی خروجی (`IPv4 + IPv6`, `TCP + UDP`) + بازخوانی و تأیید معنایی.
+6. **همگام‌سازی منطقه و ساعت** — تطبیق TimeZone، Locale و GeoID با IP خروجی پروکسی.
+7. **راه‌اندازی مجدد Muse** — اجرای Muse فقط پشت حصار فایروال تأییدشده.
+8. **بازرسی زنده (Audit)** — بررسی اتصالات فعال و اثبات **صفر بودن دورزدن**.
+
+در صورت بروز هر خطا، همهٔ تغییرات به‌صورت خودکار **Rollback** می‌شوند و Muse هرگز بدون حصار اجرا نمی‌شود.
+
+---
+
+## 🛡️ حریم خصوصی و امنیت
+
+- **بدون تله‌متری و ردیابی:** هیچ اطلاعاتی جمع‌آوری یا به هیچ سروری ارسال نمی‌شود.
+- **اجرای محلی (آفلاین):** تمام کارها روی سیستم خودتان انجام می‌شود. تنها درخواست شبکه، بررسی IP خروجی و endpointها هنگام اجرای عملیات توسط شماست که از **پروکسی خودتان** عبور می‌کند.
+- **لینک‌های فوتر فقط مرورگر را باز می‌کنند.**
+- **بدون وابستگی خارجی:** نوشته‌شده با Go خالص و APIهای استاندارد ویندوز.
+- **تغییرات اتمیک و قابل بازگشت:** Snapshot ← Apply ← Verify ← Rollback.
+- **پچ نسخه-محور:** پچ فقط روی نسخهٔ دقیق `6.27.0.0` همراه با بکاپ SHA-256 (`.musebak`).
+
+---
+
+## ❓ سوالات متداول (FAQ)
+
+<details>
+<summary><b>آیا اطلاعاتی از سیستم من به سرور شما ارسال می‌شود؟</b></summary>
+
+خیر. لاگ اجرا فقط روی سیستم شما در `%LOCALAPPDATA%\MuseCleaner\last-run.log` ذخیره می‌شود.
+</details>
+
+<details>
+<summary><b>آیا قوانین فایروال روی مرورگر یا برنامه‌های دیگر تأثیر می‌گذارند؟</b></summary>
+
+خیر. این ۷ قانون فقط روی فایل‌های اجرایی Muse و WebView2 مربوط به آن اعمال می‌شوند.
+</details>
+
+<details>
+<summary><b>چرا هر بار باز کردن برنامه پنجرهٔ UAC نمی‌آید؟</b></summary>
+
+برنامه با سطح دسترسی `asInvoker` اجرا می‌شود؛ کارهای فقط‌خواندنی نیازی به ادمین ندارند و UAC فقط هنگام نصب فایروال یا تغییر تایم‌زون نمایش داده می‌شود.
+</details>
+
+<details>
+<summary><b>چطور تغییرات را کامل برگردانم؟</b></summary>
+
+با یک کلیک روی دکمهٔ **`Rollback`** داخل برنامه.
+</details>
+
+<details>
+<summary><b>آیا می‌توانم فورک کنم یا در توسعه مشارکت کنم؟</b></summary>
+
+بله! پروژه تحت لایسنس **`AGPL-3.0`** متن‌باز است. فقط نسخه‌های تغییریافته باید تحت همان لایسنس باز بمانند و نام/لوگوی جدید برای فورک خودتان استفاده کنید ([NOTICE](NOTICE)).
+</details>
+
+---
+
+## 🌐 لینک‌ها و حمایت
+
+- ⭐ **ستاره دادن به مخزن** برای حمایت از پروژه
+- 🌍 **سایت رسمی:** [dalroot.github.io/muse-cleaner-site](https://dalroot.github.io/muse-cleaner-site/)
+- 📢 **تلگرام:** [t.me/dallrep](https://t.me/dallrep) · [t.me/WildlandsGP](https://t.me/WildlandsGP)
+- 𝕏 **ایکس (توییتر):** [x.com/musepersian](https://x.com/musepersian)
+- 🐛 **گزارش باگ و پیشنهاد:** [GitHub Issues](https://github.com/dalroot/muse-cleaner/issues)
+- ❤️ **حمایت مالی:** [dalroot.github.io/muse-cleaner-site/#donate](https://dalroot.github.io/muse-cleaner-site/#donate)
+
+---
+
+<p align="center"><sub>تقدیم به مردم ایران، کوبا، سوریه، کرهٔ شمالی، روسیه، بلاروس، ونزوئلا و میانمار.<br>شما هیچ کار اشتباهی نکرده‌اید. همه حق دارند یاد بگیرند، بسازند و خلق کنند.<br><br>Muse Cleaner یک پروژهٔ مستقل و متن‌باز ساختهٔ <a href="https://github.com/dalroot">dalroot</a> با کمک میوس است.</sub></p>
 
 </div>
