@@ -44,3 +44,10 @@ Open an issue with: Muse Cleaner version, Muse app version, the failing
 AutoFix step, and the matching lines from
 `%LOCALAPPDATA%\MuseCleaner\last-run.log`. Never paste tokens, session
 files, or your proxy credentials.
+
+## Maintainer bot
+
+Pull requests, reviews, and merges on this repository are handled by
+**dalmuse[bot]** (دستیار میوس دال), Muse's GitHub App identity. If a
+change looks wrong, say so on the PR — a human (dalroot) owns the final
+call on the fence, patcher gates, and launch path.
