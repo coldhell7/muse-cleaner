@@ -737,6 +737,9 @@ func exitGuard(proxyURL string) error {
 	if strings.EqualFold(geo.CountryCode, "IR") {
 		return fmt.Errorf("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
 	}
+	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -851,7 +854,11 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 		fail("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
 		return "NOT FIXED: VPN exit is Iran; fix the VPN server first.", fmt.Errorf("iran exit")
 	}
-	ok("exit %s (%s / %s)", geo.IP, geo.Country, geo.CountryCode)
+	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
+		fail("split-tunnel check failed: %v", err)
+		return "NOT FIXED: Meta unreachable through the proxy; Muse not launched.", err
+	}
+	ok("exit %s (%s / %s, source %s, consensus %v); Meta reachable through the proxy", geo.IP, geo.Country, geo.CountryCode, geo.Source, geo.Consensus)
 
 	run()
 	if err := proxy.ApplyProxySettings(proxyURL); err != nil {
