@@ -14,8 +14,21 @@ import (
 	"github.com/dalroot/muse-cleaner/pkg/win32"
 )
 
-// EvidenceVersion is the Muse build the Decide patch was verified against.
+// EvidenceVersion is the primary Muse build the patch set was verified against.
 const EvidenceVersion = "6.27.0.0"
+
+// SupportedVersions lists all Muse builds verified against the current patch set.
+var SupportedVersions = []string{"6.27.0.0", "6.36.100.0"}
+
+// IsSupportedVersion reports whether v is a verified Muse package version.
+func IsSupportedVersion(v string) bool {
+	for _, sv := range SupportedVersions {
+		if sv == v {
+			return true
+		}
+	}
+	return false
+}
 
 // PatchSidecar records the provenance of a .musebak backup.
 type PatchSidecar struct {
@@ -75,6 +88,8 @@ type GatePatch struct {
 	MethodName string
 	// ExpectedPrefix optionally verifies the original IL bytes so overloaded/same-named methods are never touched.
 	ExpectedPrefix []byte
+	// ExpectedMask optionally masks ExpectedPrefix (0x00 = wildcard byte for shifted metadata tokens, 0xff = exact).
+	ExpectedMask []byte
 	// Offset optionally writes ReplacementIL at a non-zero byte offset inside the IL body instead of replacing from offset 0.
 	Offset int
 	// ExpectedAtOffset optionally verifies the original IL bytes at Offset before patching in-place.
@@ -124,18 +139,21 @@ var DefaultAuthPatches = []GatePatch{
 		Name:           "Report not-geogated in get_IsGeoGated #1 (return false)",
 		MethodName:     "get_IsGeoGated",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0x24, 0x0f, 0x00, 0x04, 0x2a},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x16, 0x2a},
 	},
 	{
 		Name:           "Report not-geogated in get_IsGeoGated #2 (return false)",
 		MethodName:     "get_IsGeoGated",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0x26, 0x0f, 0x00, 0x04, 0x2a},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x16, 0x2a},
 	},
 	{
 		Name:           "Report not-geogated in get_IsGeoGated #3 (return false)",
 		MethodName:     "get_IsGeoGated",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0x28, 0x0f, 0x00, 0x04, 0x2a},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x16, 0x2a},
 	},
 	{
@@ -160,12 +178,14 @@ var DefaultAuthPatches = []GatePatch{
 		Name:           "Report eligible in get_IsEligible #1 (return true)",
 		MethodName:     "get_IsEligible",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0xec, 0x24, 0x00, 0x04, 0x2a},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x17, 0x2a},
 	},
 	{
 		Name:           "Report eligible in get_IsEligible #2 (return true)",
 		MethodName:     "get_IsEligible",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0x0f, 0x25, 0x00, 0x04, 0x2a},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x17, 0x2a},
 	},
 	{
@@ -182,20 +202,70 @@ var DefaultAuthPatches = []GatePatch{
 	},
 }
 
-// DefaultRootPatches target Muse.Root.dll (Muse v6.27.0.0):
+// DefaultRootPatches target Muse.Root.dll (Muse v6.27.0.0 - v6.36.100.0):
 // novm, device.
 var DefaultRootPatches = []GatePatch{
 	{
 		Name:           "Always allow in-place NoVm recheck in RechecksNoVmInPlace (return true)",
 		MethodName:     "RechecksNoVmInPlace",
 		ExpectedPrefix: []byte{0x02, 0x7b, 0x52, 0x02, 0x00, 0x04},
+		ExpectedMask:   []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x17, 0x2a},
 	},
 	{
 		Name:           "Report device eligible in <IsDeviceEligibleAsync>b__8_0 (return true)",
 		MethodName:     "<IsDeviceEligibleAsync>b__8_0",
 		ExpectedPrefix: []byte{0x12, 0x00, 0x28, 0x1b, 0x15, 0x00, 0x06, 0x2d, 0x05},
+		ExpectedMask:   []byte{0xff, 0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff},
 		ReplacementIL:  []byte{0x17, 0x2a},
+	},
+}
+
+// DefaultTelemetryAuthPatches disable outbound CAA auth event forwarding in Muse.Auth.dll.
+var DefaultTelemetryAuthPatches = []GatePatch{
+	{
+		Name:           "Disable CAA auth event recording in CaaAuthEventForwarder.Record (ret)",
+		MethodName:     "Record",
+		ExpectedPrefix: []byte{0x73, 0x3f, 0x2d, 0x00, 0x06, 0x0a, 0x06, 0x02, 0x7d, 0x26, 0x12, 0x00, 0x04},
+		ReplacementIL:  []byte{0x2a},
+	},
+	{
+		Name:           "Disable CAA auth event flushing in CaaAuthEventForwarder.Flush (ret)",
+		MethodName:     "Flush",
+		ExpectedPrefix: []byte{0x73, 0x42, 0x2d, 0x00, 0x06, 0x0a, 0x06, 0x02, 0x7d, 0x28, 0x12, 0x00, 0x04},
+		ReplacementIL:  []byte{0x2a},
+	},
+}
+
+// DefaultTelemetryRootPatches disable WebView2 telemetry relay in Muse.Root.dll.
+var DefaultTelemetryRootPatches = []GatePatch{
+	{
+		Name:           "Disable WebView2 telemetry relay in EmbedTelemetryPoster.Relay (ret)",
+		MethodName:     "Relay",
+		ExpectedPrefix: []byte{0x02, 0x7b, 0xda, 0x05, 0x00, 0x04, 0x6f, 0x58, 0x01, 0x00, 0x0a},
+		ReplacementIL:  []byte{0x2a},
+	},
+}
+
+// DefaultTelemetryCorePatches disable native Falco logging and upload in Muse.Core.dll.
+var DefaultTelemetryCorePatches = []GatePatch{
+	{
+		Name:           "Disable Falco native log in FalcoNative.Log (return 0)",
+		MethodName:     "Log",
+		ExpectedPrefix: []byte{0x02, 0x7b, 0xed, 0x13, 0x00, 0x04, 0x03, 0x04, 0x6f, 0x03, 0x4a, 0x00, 0x06, 0x2a},
+		ReplacementIL:  []byte{0x16, 0x2a},
+	},
+	{
+		Name:           "Disable Falco upload queue in FalcoUpload.Add (ret)",
+		MethodName:     "Add",
+		ExpectedPrefix: []byte{0x04, 0x14, 0x6f, 0x85, 0x02, 0x00, 0x0a, 0x0a, 0x02, 0x7b, 0x02, 0x14, 0x00, 0x04},
+		ReplacementIL:  []byte{0x2a},
+	},
+	{
+		Name:           "Disable Falco upload send in FalcoUpload.Send (ret)",
+		MethodName:     "Send",
+		ExpectedPrefix: []byte{0x02, 0x7b, 0xfd, 0x13, 0x00, 0x04, 0x03, 0x04, 0x6f, 0xc0, 0x22, 0x00, 0x06},
+		ReplacementIL:  []byte{0x2a},
 	},
 }
 
@@ -218,8 +288,8 @@ func PatchUnpackedDir(unpackedDir string, dryRun bool) (*PatchReport, error) {
 func PatchUnpackedDirWithOptions(unpackedDir string, opts PatchOptions) (*PatchReport, error) {
 	dryRun := opts.DryRun
 	pkgVersion := PackageVersionOf(unpackedDir)
-	if pkgVersion != "" && pkgVersion != EvidenceVersion && !opts.Force {
-		return nil, fmt.Errorf("package version %s differs from patch evidence %s; re-run with --force only if you accept the risk", pkgVersion, EvidenceVersion)
+	if pkgVersion != "" && !IsSupportedVersion(pkgVersion) && !opts.Force {
+		return nil, fmt.Errorf("package version %s is not in supported versions (%s); re-run with --force only if you accept the risk", pkgVersion, strings.Join(SupportedVersions, ", "))
 	}
 	rep := &PatchReport{
 		TargetDir: unpackedDir,
@@ -230,8 +300,9 @@ func PatchUnpackedDirWithOptions(unpackedDir string, opts PatchOptions) (*PatchR
 		FileName string
 		Patches  []GatePatch
 	}{
-		{FileName: "Muse.Auth.dll", Patches: DefaultAuthPatches},
-		{FileName: "Muse.Root.dll", Patches: DefaultRootPatches},
+		{FileName: "Muse.Auth.dll", Patches: append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...)},
+		{FileName: "Muse.Root.dll", Patches: append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...)},
+		{FileName: "Muse.Core.dll", Patches: DefaultTelemetryCorePatches},
 	}
 
 	for _, t := range targets {
@@ -308,7 +379,7 @@ func RestoreUnpackedDir(unpackedDir string) ([]string, error) {
 func RestoreUnpackedDirForce(unpackedDir string, force bool) ([]string, error) {
 	var restored []string
 	pkgVersion := PackageVersionOf(unpackedDir)
-	for _, name := range []string{"Muse.Auth.dll", "Muse.Root.dll"} {
+	for _, name := range []string{"Muse.Auth.dll", "Muse.Root.dll", "Muse.Core.dll"} {
 		dllPath := filepath.Join(unpackedDir, name)
 		bakPath := dllPath + ".musebak"
 		if _, err := os.Stat(bakPath); err != nil {
@@ -520,7 +591,7 @@ func PatchDotNetAssemblyBytes(raw []byte, patches []GatePatch) ([]byte, int, err
 		var matched *GatePatch
 		for idx := range candidates {
 			gp := &candidates[idx]
-			if !bytesMatchAt(out, ilStart, ilLen, 0, gp.ExpectedPrefix) {
+			if !bytesMatchMaskedAt(out, ilStart, ilLen, 0, gp.ExpectedPrefix, gp.ExpectedMask) {
 				continue
 			}
 			if !bytesMatchAt(out, ilStart, ilLen, gp.Offset, gp.ExpectedAtOffset) {
@@ -542,6 +613,10 @@ func PatchDotNetAssemblyBytes(raw []byte, patches []GatePatch) ([]byte, int, err
 				// Update Tiny IL header length to exact replacement length so the method ends cleanly on ret (0x2A).
 				out[fo] = byte((len(matched.ReplacementIL) << 2) | 0x02)
 			} else {
+				// Clear CorILMethod_MoreSects (0x08) so CoreCLR JIT does not validate stale try/catch EH clauses,
+				// and update Fat header CodeSize to exact replacement length.
+				out[fo] &^= 0x08
+				binary.LittleEndian.PutUint32(out[fo+4:fo+8], uint32(len(matched.ReplacementIL)))
 				for k := ilStart + len(matched.ReplacementIL); k < ilStart+ilLen; k++ {
 					out[k] = 0x2A
 				}
@@ -561,6 +636,10 @@ func PatchDotNetAssemblyBytes(raw []byte, patches []GatePatch) ([]byte, int, err
 }
 
 func bytesMatchAt(buf []byte, ilStart, ilLen, offset int, expected []byte) bool {
+	return bytesMatchMaskedAt(buf, ilStart, ilLen, offset, expected, nil)
+}
+
+func bytesMatchMaskedAt(buf []byte, ilStart, ilLen, offset int, expected, mask []byte) bool {
 	if len(expected) == 0 {
 		return true
 	}
@@ -568,6 +647,9 @@ func bytesMatchAt(buf []byte, ilStart, ilLen, offset int, expected []byte) bool 
 		return false
 	}
 	for k, b := range expected {
+		if k < len(mask) && mask[k] == 0 {
+			continue
+		}
 		if buf[ilStart+offset+k] != b {
 			return false
 		}
@@ -605,8 +687,9 @@ func IsUnpackedPatched(unpackedDir string) bool {
 		file    string
 		patches []GatePatch
 	}{
-		{file: "Muse.Auth.dll", patches: DefaultAuthPatches},
-		{file: "Muse.Root.dll", patches: DefaultRootPatches},
+		{file: "Muse.Auth.dll", patches: append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...)},
+		{file: "Muse.Root.dll", patches: append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...)},
+		{file: "Muse.Core.dll", patches: DefaultTelemetryCorePatches},
 	}
 	for _, c := range checks {
 		dllPath := filepath.Join(unpackedDir, c.file)
