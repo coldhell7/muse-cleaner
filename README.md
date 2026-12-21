@@ -18,7 +18,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe"><img src="https://img.shields.io/badge/Download_for_Windows_x64-ff6f61?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows x64"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.7.0-gui.exe"><img src="https://img.shields.io/badge/Download_for_Windows_x64-ff6f61?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows x64"></a>
   <a href="https://github.com/dalroot/muse-cleaner/releases"><img src="https://img.shields.io/badge/All_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="All Releases"></a>
 </p>
 
@@ -43,7 +43,7 @@
 
 | File | Link |
 |---|---|
-| <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) *(recommended, portable)* |
+| <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.7.0-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.7.0-gui.exe) *(recommended, portable)* |
 | 📦 All Releases & Changelogs | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
 | 🔐 Checksums & Provenance | `SHA256SUMS.txt` + GitHub Actions build attestation |
 
@@ -92,7 +92,7 @@ If any step fails, **everything rolls back automatically** and Muse is **never**
 - **Browser-only links.** Clicking footer links simply opens your default browser; the app never phones home for them.
 - **Never unfenced.** Muse launches only after all 7 firewall rules are installed and read-back verified.
 - **Atomic & reversible.** Snapshot → apply → read-back verify → automatic rollback on any mismatch.
-- **Version-gated patching.** Binary patches apply **only** to the exact supported Muse build (`6.27.0.0`), with SHA-256 `.musebak` sidecar backups kept locally.
+- **Version-gated patching.** Binary patches apply **only** to exact supported Muse builds (`6.27.0.0` and `6.36.100.0`; v0.7.0 patches 63 methods), with SHA-256 `.musebak` sidecar backups kept locally.
 - **Transparent CI builds.** Official binaries are compiled in the open via [GitHub Actions](.github/workflows/build.yml) with `SHA256SUMS.txt` and build provenance attestations.
 
 ---

@@ -26,7 +26,7 @@
 
 | | |
 |---|---|
-| **تنزيل مباشر (الواجهة الرسومية، الأحدث)** | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) |
+| **تنزيل مباشر (الواجهة الرسومية، الأحدث)** | [muse-cleaner-v0.7.0-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.7.0-gui.exe) |
 | **كل الإصدارات** | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
 | **التحقق من التنزيل** | يرافق كل إصدار ملف `SHA256SUMS.txt`؛ والبنايات تحمل شهادة منشأ من GitHub |
 
@@ -66,7 +66,7 @@
 - **تغييرات ذرّية.** لقطة ← تطبيق ← إعادة قراءة وتحقق ← تراجع عند أي
   اختلاف.
 - **تصحيح ببوابة إصدار.** لا تُطبَّق التصحيحات الثنائية إلا على بناية
-  Muse الدقيقة التي اشتُقت منها (6.27.0.0)، مع نسخ احتياطية SHA-256.
+  Muse الدقيقة التي اشتُقت منها (6.27.0.0 و6.36.100.0)، مع نسخ احتياطية SHA-256.
 - **بدون تتبّع.** لا يرسل التطبيق أي طلب شبكي من تلقاء نفسه إلا الفحوصات
   التي تشغّلها أنت وتمر عبر البروكسي لديك. روابط التذييل تفتح متصفحك فقط.
 
