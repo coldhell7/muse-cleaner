@@ -78,8 +78,8 @@ func buildSupportReport() (string, []string) {
 	} else {
 		fmt.Fprintf(&b, "exit: %s (%s / %s, source %s, consensus %v)\n", geo.IP, geo.Country, geo.CountryCode, geo.Source, geo.Consensus)
 		fmt.Fprintf(&b, "env target: timezone %s, locale %s, GeoID %d\n", geo.WindowsTimezone, geo.Locale, geo.GeoID)
-		if strings.EqualFold(geo.CountryCode, "IR") {
-			findings = append(findings, "VPN exit geolocates to Iran: change the VPN server/country, then run AutoFix.")
+		if !envsync.IsLaunchedMarket(geo.CountryCode) {
+			findings = append(findings, fmt.Sprintf("VPN exit country %s is not a launched Muse market (allowlist %s): change the VPN server country, then run AutoFix.", geo.CountryCode, envsync.AllowlistDate))
 		}
 		if proxyURL != "" {
 			if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {

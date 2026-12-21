@@ -28,111 +28,101 @@ type GeoProfile struct {
 	Consensus       bool   `json:"consensus"`
 }
 
+// Complete maps for every launched market (see markets.go). A country
+// outside the allowlist, or an IANA zone not listed, resolves to empty
+// values and the caller must stop with an explicit error — never a
+// silent US fallback that would contradict the exit country.
 var ianaToWindowsTZ = map[string]string{
-	"America/New_York":    "Eastern Standard Time",
-	"America/Chicago":     "Central Standard Time",
-	"America/Denver":      "Mountain Standard Time",
-	"America/Los_Angeles": "Pacific Standard Time",
-	"America/Toronto":     "Eastern Standard Time",
-	"America/Vancouver":   "Pacific Standard Time",
-	"Europe/London":       "GMT Standard Time",
-	"Europe/Berlin":       "W. Europe Standard Time",
-	"Europe/Amsterdam":    "W. Europe Standard Time",
-	"Europe/Paris":        "Romance Standard Time",
-	"Europe/Madrid":       "Romance Standard Time",
-	"Europe/Rome":         "W. Europe Standard Time",
-	"Europe/Zurich":       "W. Europe Standard Time",
-	"Europe/Vienna":       "W. Europe Standard Time",
-	"Europe/Stockholm":    "W. Europe Standard Time",
-	"Europe/Warsaw":       "Central European Standard Time",
-	"Europe/Prague":       "Central Europe Standard Time",
-	"Europe/Bucharest":    "GTB Standard Time",
-	"Europe/Athens":       "GTB Standard Time",
-	"Europe/Istanbul":     "Turkey Standard Time",
-	"Europe/Helsinki":     "FLE Standard Time",
-	"Europe/Moscow":       "Russian Standard Time",
-	"Asia/Dubai":          "Arabian Standard Time",
-	"Asia/Singapore":      "Singapore Standard Time",
-	"Asia/Tokyo":          "Tokyo Standard Time",
-	"Asia/Seoul":          "Korea Standard Time",
-	"Asia/Hong_Kong":      "China Standard Time",
-	"Australia/Sydney":    "AUS Eastern Standard Time",
+	"America/New_York": "Eastern Standard Time", "America/Chicago": "Central Standard Time",
+	"America/Denver": "Mountain Standard Time", "America/Los_Angeles": "Pacific Standard Time",
+	"America/Toronto": "Eastern Standard Time", "America/Vancouver": "Pacific Standard Time",
+	"America/Mexico_City": "Central Standard Time (Mexico)", "America/Sao_Paulo": "E. South America Standard Time",
+	"Europe/London": "GMT Standard Time", "Europe/Dublin": "GMT Standard Time",
+	"Europe/Berlin": "W. Europe Standard Time", "Europe/Amsterdam": "W. Europe Standard Time",
+	"Europe/Paris": "Romance Standard Time", "Europe/Madrid": "Romance Standard Time",
+	"Europe/Rome": "W. Europe Standard Time", "Europe/Zurich": "W. Europe Standard Time",
+	"Europe/Vienna": "W. Europe Standard Time", "Europe/Stockholm": "W. Europe Standard Time",
+	"Europe/Oslo": "W. Europe Standard Time", "Europe/Copenhagen": "Romance Standard Time",
+	"Europe/Brussels": "Romance Standard Time", "Europe/Luxembourg": "W. Europe Standard Time",
+	"Europe/Warsaw": "Central European Standard Time", "Europe/Prague": "Central Europe Standard Time",
+	"Europe/Bratislava": "Central Europe Standard Time", "Europe/Budapest": "Central Europe Standard Time",
+	"Europe/Ljubljana": "Central Europe Standard Time", "Europe/Zagreb": "Central Europe Standard Time",
+	"Europe/Bucharest": "GTB Standard Time", "Europe/Athens": "GTB Standard Time",
+	"Europe/Sofia": "FLE Standard Time", "Europe/Helsinki": "FLE Standard Time",
+	"Europe/Tallinn": "FLE Standard Time", "Europe/Riga": "FLE Standard Time",
+	"Europe/Vilnius": "FLE Standard Time", "Europe/Nicosia": "GTB Standard Time",
+	"Europe/Lisbon": "GMT Standard Time", "Europe/Malta": "W. Europe Standard Time",
+	"Europe/Vaduz": "W. Europe Standard Time", "Atlantic/Reykjavik": "Greenwich Standard Time",
+	"Asia/Dubai": "Arabian Standard Time", "Asia/Riyadh": "Arab Standard Time",
+	"Asia/Qatar": "Arab Standard Time", "Asia/Kuwait": "Arab Standard Time",
+	"Asia/Bahrain": "Arab Standard Time", "Asia/Muscat": "Arabian Standard Time",
+	"Asia/Jerusalem": "Israel Standard Time", "Asia/Kolkata": "India Standard Time",
+	"Asia/Singapore": "Singapore Standard Time", "Asia/Tokyo": "Tokyo Standard Time",
+	"Asia/Seoul": "Korea Standard Time", "Asia/Taipei": "Taipei Standard Time",
+	"Asia/Hong_Kong":   "China Standard Time",
+	"Australia/Sydney": "AUS Eastern Standard Time", "Australia/Perth": "W. Australia Standard Time",
+	"Pacific/Auckland": "New Zealand Standard Time",
 }
 
 var countryToWindowsTZFallback = map[string]string{
-	"US": "Eastern Standard Time",
-	"CA": "Eastern Standard Time",
-	"GB": "GMT Standard Time",
-	"DE": "W. Europe Standard Time",
-	"NL": "W. Europe Standard Time",
-	"FR": "Romance Standard Time",
-	"ES": "Romance Standard Time",
-	"IT": "W. Europe Standard Time",
-	"CH": "W. Europe Standard Time",
-	"SE": "W. Europe Standard Time",
-	"PL": "Central European Standard Time",
-	"RO": "GTB Standard Time",
-	"TR": "Turkey Standard Time",
-	"FI": "FLE Standard Time",
-	"AE": "Arabian Standard Time",
-	"SG": "Singapore Standard Time",
-	"JP": "Tokyo Standard Time",
-	"KR": "Korea Standard Time",
-	"AU": "AUS Eastern Standard Time",
+	"US": "Eastern Standard Time", "CA": "Eastern Standard Time", "MX": "Central Standard Time (Mexico)",
+	"BR": "E. South America Standard Time", "GB": "GMT Standard Time", "IE": "GMT Standard Time",
+	"DE": "W. Europe Standard Time", "NL": "W. Europe Standard Time", "FR": "Romance Standard Time",
+	"ES": "Romance Standard Time", "IT": "W. Europe Standard Time", "CH": "W. Europe Standard Time",
+	"AT": "W. Europe Standard Time", "BE": "Romance Standard Time", "SE": "W. Europe Standard Time",
+	"NO": "W. Europe Standard Time", "DK": "Romance Standard Time", "LU": "W. Europe Standard Time",
+	"MT": "W. Europe Standard Time", "LI": "W. Europe Standard Time", "PL": "Central European Standard Time",
+	"CZ": "Central Europe Standard Time", "SK": "Central Europe Standard Time", "HU": "Central Europe Standard Time",
+	"SI": "Central Europe Standard Time", "HR": "Central Europe Standard Time", "RO": "GTB Standard Time",
+	"GR": "GTB Standard Time", "CY": "GTB Standard Time", "BG": "FLE Standard Time",
+	"FI": "FLE Standard Time", "EE": "FLE Standard Time", "LV": "FLE Standard Time",
+	"LT": "FLE Standard Time", "PT": "GMT Standard Time", "IS": "Greenwich Standard Time",
+	"AE": "Arabian Standard Time", "OM": "Arabian Standard Time", "SA": "Arab Standard Time",
+	"QA": "Arab Standard Time", "KW": "Arab Standard Time", "BH": "Arab Standard Time",
+	"IL": "Israel Standard Time", "IN": "India Standard Time", "SG": "Singapore Standard Time",
+	"JP": "Tokyo Standard Time", "KR": "Korea Standard Time", "TW": "Taipei Standard Time",
+	"HK": "China Standard Time", "AU": "AUS Eastern Standard Time", "NZ": "New Zealand Standard Time",
 }
 
 var countryToLocale = map[string]string{
-	"US": "en-US",
-	"CA": "en-CA",
-	"GB": "en-GB",
-	"AU": "en-AU",
-	"DE": "de-DE",
-	"NL": "nl-NL",
-	"FR": "fr-FR",
-	"ES": "es-ES",
-	"IT": "it-IT",
-	"CH": "de-CH",
-	"SE": "sv-SE",
-	"PL": "pl-PL",
-	"RO": "ro-RO",
-	"TR": "tr-TR",
-	"FI": "fi-FI",
-	"AE": "ar-AE",
-	"SG": "en-SG",
-	"JP": "ja-JP",
-	"KR": "ko-KR",
+	"US": "en-US", "CA": "en-CA", "MX": "es-MX", "BR": "pt-BR",
+	"GB": "en-GB", "IE": "en-IE", "DE": "de-DE", "NL": "nl-NL",
+	"FR": "fr-FR", "ES": "es-ES", "IT": "it-IT", "CH": "de-CH",
+	"AT": "de-AT", "BE": "nl-BE", "SE": "sv-SE", "NO": "nb-NO",
+	"DK": "da-DK", "LU": "fr-LU", "MT": "en-MT", "LI": "de-LI",
+	"PL": "pl-PL", "CZ": "cs-CZ", "SK": "sk-SK", "HU": "hu-HU",
+	"SI": "sl-SI", "HR": "hr-HR", "RO": "ro-RO", "GR": "el-GR",
+	"CY": "el-CY", "BG": "bg-BG", "FI": "fi-FI", "EE": "et-EE",
+	"LV": "lv-LV", "LT": "lt-LT", "PT": "pt-PT", "IS": "is-IS",
+	"AE": "ar-AE", "OM": "ar-OM", "SA": "ar-SA", "QA": "ar-QA",
+	"KW": "ar-KW", "BH": "ar-BH", "IL": "he-IL", "IN": "en-IN",
+	"SG": "en-SG", "JP": "ja-JP", "KR": "ko-KR", "TW": "zh-TW",
+	"HK": "zh-HK", "AU": "en-AU", "NZ": "en-NZ",
 }
 
-// countryToGeoID maps ISO country codes to Windows GEOID values for the
-// countries this tool maps timezones for. Unknown countries return 0 and
-// GeoID is left unchanged (reported, never guessed).
-var countryToGeoID = map[string]int{
-	"US": 244, "GB": 242, "DE": 94, "NL": 176, "FR": 84, "CA": 39,
-	"AU": 12, "JP": 122, "KR": 134, "CH": 223, "SE": 221, "PL": 191,
-	"IT": 118, "TR": 235, "AE": 224, "FI": 77, "RO": 200, "AT": 14,
-}
-
-// MapTimezoneAndLocale resolves a Windows timezone ID and BCP-47 locale from IANA TZ + country code.
+// MapTimezoneAndLocale resolves a Windows timezone ID and BCP-47 locale
+// from IANA TZ + country code. Unknown inputs resolve to empty strings;
+// the caller must treat that as an explicit error, never guess.
 func MapTimezoneAndLocale(ianaTZ, countryCode string) (winTZ, locale string) {
 	cc := strings.ToUpper(strings.TrimSpace(countryCode))
 	if tz, ok := ianaToWindowsTZ[strings.TrimSpace(ianaTZ)]; ok {
 		winTZ = tz
 	} else if tz, ok := countryToWindowsTZFallback[cc]; ok {
 		winTZ = tz
-	} else {
-		winTZ = "Eastern Standard Time"
 	}
-	if loc, ok := countryToLocale[cc]; ok {
-		locale = loc
-	} else {
-		locale = "en-US"
-	}
+	locale = countryToLocale[cc]
 	return winTZ, locale
 }
 
-// GeoIDFor returns the Windows GEOID for a country code, or 0 when unknown.
+// GeoIDFor resolves the Windows GEOID from the country's locale through
+// the OS (GetLocaleInfoEx LOCALE_IGEOID), so no hand-maintained ID table
+// can drift. Returns 0 when the country is unmapped.
 func GeoIDFor(countryCode string) int {
-	return countryToGeoID[strings.ToUpper(strings.TrimSpace(countryCode))]
+	locale := countryToLocale[strings.ToUpper(strings.TrimSpace(countryCode))]
+	if locale == "" {
+		return 0
+	}
+	return win32.GeoIDForLocale(locale)
 }
 
 // geoCacheTTL bounds how long a geo result may be reused. The exit can
