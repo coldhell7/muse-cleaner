@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Jolly, the Muse Cleaner doll holding a broom" width="136">
+<img src="docs/jolly.gif" alt="Jolly, the Muse Cleaner doll" width="150">
 
 # Muse Cleaner
 
