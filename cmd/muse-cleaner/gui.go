@@ -263,7 +263,7 @@ const (
 	dpiPerMonitorV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 
 	clientW     = 520
-	clientH     = 640
+	clientH     = 692
 	minClientW  = 440
 	minClientH  = 584
 	dollTimerID = 1
@@ -961,7 +961,7 @@ func (g *guiState) layout() layout {
 	lay.statusY = s(112)
 	lay.primaryY = s(158)
 	lay.gridY = s(218)
-	lay.cardY = s(306)
+	lay.cardY = s(358) // below primary + 3x2 grid + report button
 	// Bottom-anchored: link row, footer sentence, verdict banner, then
 	// the progress card absorbs the remaining height so resizing reflows
 	// cleanly.
@@ -992,7 +992,6 @@ func (g *guiState) layout() layout {
 		lay.btnRects[i+1] = gdipRectF{pad + col*(gw+s(8)), lay.gridY + row*s(46), gw, s(38)}
 	}
 	lay.btnRects[7] = gdipRectF{pad, lay.gridY + 2*s(46), w - 2*pad, s(38)}
-	lay.cardY = lay.gridY + 2*s(46) + s(48)
 	return lay
 }
 
