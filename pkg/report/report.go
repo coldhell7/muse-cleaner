@@ -9,6 +9,7 @@ package report
 
 import (
 	"fmt"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,7 +66,13 @@ func Redact(text string) string {
 		return m[1] + "." + m[2] + ".x.x"
 	})
 	text = reIPv6.ReplaceAllStringFunc(text, func(ip string) string {
-		if ip == "::1" || strings.HasPrefix(strings.ToLower(ip), "fe80") {
+		// The regex also matches HH:MM:SS timestamps; only redact real
+		// IPv6 addresses.
+		addr, err := netip.ParseAddr(ip)
+		if err != nil || !addr.Is6() {
+			return ip
+		}
+		if addr.IsLoopback() || addr.IsLinkLocalUnicast() {
 			return ip
 		}
 		return "<ipv6>"

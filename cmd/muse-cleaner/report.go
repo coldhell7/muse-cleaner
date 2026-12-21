@@ -49,7 +49,7 @@ func buildSupportReport() (string, []string) {
 	if len(detected) > 0 {
 		proxyURL = detected[0].URL()
 		for _, p := range detected {
-			fmt.Fprintf(&b, "proxy: %s (%s, via %s)\n", p.URL(), p.Label, p.Source)
+			fmt.Fprintf(&b, "proxy: %s (%s)\n", p.URL(), p.Label)
 		}
 	} else {
 		b.WriteString("proxy: none detected (env, system proxy, WinHTTP and all loopback listeners probed)\n")
