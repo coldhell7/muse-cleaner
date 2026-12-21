@@ -82,18 +82,24 @@ func DialSOCKS5(ctx context.Context, proxyAddr, targetAddr string) (net.Conn, er
 	return conn, nil
 }
 
-// HTTPTransportForProxy builds an http.Transport routed through proxyURL
-// (empty = direct). SOCKS5 uses DialSOCKS5 with remote DNS.
-func HTTPTransportForProxy(proxyURL string) *http.Transport {
+// HTTPTransportForProxy builds an http.Transport routed through proxyURL.
+// It is fail-closed: an empty, malformed, hostless or unsupported-scheme
+// proxyURL is an error, never a direct transport. SOCKS5 uses DialSOCKS5
+// with remote DNS.
+func HTTPTransportForProxy(proxyURL string) (*http.Transport, error) {
+	trimmed := strings.TrimSpace(proxyURL)
+	if trimmed == "" {
+		return nil, fmt.Errorf("no proxy configured; direct connections are disabled (pass --allow-direct to probe directly)")
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return nil, fmt.Errorf("invalid proxy URL %q: %w", proxyURL, err)
+	}
+	if parsed.Host == "" {
+		return nil, fmt.Errorf("invalid proxy URL %q: missing host", proxyURL)
+	}
 	transport := &http.Transport{
 		TLSHandshakeTimeout: 8 * time.Second,
-	}
-	if strings.TrimSpace(proxyURL) == "" {
-		return transport
-	}
-	parsed, err := url.Parse(proxyURL)
-	if err != nil {
-		return transport
 	}
 	switch strings.ToLower(parsed.Scheme) {
 	case "http", "https":
@@ -103,6 +109,17 @@ func HTTPTransportForProxy(proxyURL string) *http.Transport {
 		transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return DialSOCKS5(ctx, proxyHost, addr)
 		}
+	default:
+		return nil, fmt.Errorf("unsupported proxy scheme %q in %q (want http, https, socks5 or socks5h)", parsed.Scheme, proxyURL)
 	}
-	return transport
+	return transport, nil
+}
+
+// DirectTransport builds a direct (no-proxy) http.Transport. It exists only
+// for explicit --allow-direct opt-ins; callers must warn the user first,
+// because probes through it leave from the real IP.
+func DirectTransport() *http.Transport {
+	return &http.Transport{
+		TLSHandshakeTimeout: 8 * time.Second,
+	}
 }

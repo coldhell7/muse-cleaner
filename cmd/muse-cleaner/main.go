@@ -46,10 +46,14 @@ func runCLI(cmd string, args []string) int {
 	case "doctor":
 		fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
 		probe := fs.Bool("probe", true, "probe Meta/Muse endpoints")
+		allowDirect := fs.Bool("allow-direct", false, "probe endpoints directly from the real IP when no local proxy is found (leaks the real IP to Meta)")
 		if err := fs.Parse(args); err != nil {
 			return 2
 		}
-		rep := doctor.Run(*probe)
+		if *allowDirect {
+			fmt.Println("WARNING: --allow-direct is set; if no local proxy is found, endpoint probes will leave directly from your real IP.")
+		}
+		rep := doctor.Run(*probe, *allowDirect)
 		fmt.Print(doctor.FormatReport(rep))
 		return 0
 	case "autofix":
@@ -372,6 +376,7 @@ func runProxyCommand(args []string) int {
 	case "verify":
 		fs := flag.NewFlagSet("proxy verify", flag.ContinueOnError)
 		proxyFlag := fs.String("proxy", "", "explicit proxy URL (e.g. socks5://127.0.0.1:10808)")
+		allowDirect := fs.Bool("allow-direct", false, "also check the direct exit from the real IP (leaks the real IP to the geo lookup)")
 		if err := fs.Parse(args[1:]); err != nil {
 			return 2
 		}
@@ -382,10 +387,15 @@ func runProxyCommand(args []string) int {
 				fmt.Printf("Auto-selected local proxy: %s (%s)\n", proxyURL, detected[0].Label)
 			}
 		}
-		if geo, err := envsync.DetectExitGeo(""); err == nil {
-			fmt.Printf("Direct exit (no proxy): %s (%s / %s)\n", geo.IP, geo.Country, geo.CountryCode)
+		if *allowDirect {
+			fmt.Println("WARNING: --allow-direct is set; the direct exit check will leave from your real IP.")
+			if geo, err := envsync.DetectExitGeoDirect(); err == nil {
+				fmt.Printf("Direct exit (no proxy): %s (%s / %s)\n", geo.IP, geo.Country, geo.CountryCode)
+			} else {
+				fmt.Printf("Direct exit check failed: %v\n", err)
+			}
 		} else {
-			fmt.Printf("Direct exit check failed: %v\n", err)
+			fmt.Println("Direct exit check skipped (pass --allow-direct to check the real-IP exit).")
 		}
 		if proxyURL != "" {
 			if geo, err := envsync.DetectExitGeo(proxyURL); err == nil {
@@ -606,11 +616,11 @@ func printUsage() {
 	fmt.Println("  muse-cleaner                      (TUI in console, GUI when double-clicked)")
 	fmt.Println("  muse-cleaner gui                  (force GUI)")
 	fmt.Println("  muse-cleaner autofix              (one-click atomic repair + launch + verify)")
-	fmt.Println("  muse-cleaner doctor [--probe=true|false]")
+	fmt.Println("  muse-cleaner doctor [--probe=true|false] [--allow-direct]")
 	fmt.Println("  muse-cleaner env sync [--dry-run] [--proxy socks5://127.0.0.1:10808]")
 	fmt.Println("  muse-cleaner env restore [WindowsTimezone]")
 	fmt.Println("  muse-cleaner launch [--proxy socks5://127.0.0.1:10808] [--sync-env=true] [--force] [--verify] [--dry-run]")
-	fmt.Println("  muse-cleaner proxy verify [--proxy socks5://127.0.0.1:10808]")
+	fmt.Println("  muse-cleaner proxy verify [--proxy socks5://127.0.0.1:10808] [--allow-direct]")
 	fmt.Println("  muse-cleaner proxy force [on|off|status]   (admin; fences Muse to the local proxy, no TUN needed)")
 	fmt.Println("  muse-cleaner proxy wer [on|off|status]     (admin; fence Windows Error Reporting)")
 	fmt.Println("  muse-cleaner proxy restore                 (restore pre-cleaner Windows system proxy)")
@@ -721,7 +731,7 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	ok("proxy %s (%s)", proxyURL, detected[0].Label)
 
 	run()
-	rep := doctor.Run(true)
+	rep := doctor.Run(true, false)
 	if rep.Package.PackageFullName == "" {
 		fail("Muse package not found; install Muse first")
 		return "NOT FIXED: Muse package missing.", fmt.Errorf("Muse package missing")
@@ -729,6 +739,8 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	ok("package %s (Status %s)", rep.Package.PackageFullName, rep.Package.Status)
 	for _, ep := range rep.EndpointResults {
 		switch {
+		case ep.Class == "skipped":
+			info("%s -> skipped (%s)", ep.URL, ep.Note)
 		case ep.Error != "":
 			fail("%s -> %s", ep.URL, ep.Error)
 		case ep.Class == "fail":

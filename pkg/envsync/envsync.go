@@ -138,11 +138,27 @@ var (
 	geoCache = map[string]*GeoProfile{}
 )
 
-// DetectExitGeo queries ip-api.com through the given proxyURL (or direct if
-// empty). Results are cached per proxyURL for the process run.
+// DetectExitGeo queries ip-api.com through the given proxyURL. It is
+// fail-closed: an empty or invalid proxyURL is an error, never a direct
+// lookup from the real IP. Results are cached per proxyURL for the process
+// run.
 func DetectExitGeo(proxyURL string) (*GeoProfile, error) {
+	transport, err := proxy.HTTPTransportForProxy(proxyURL)
+	if err != nil {
+		return nil, err
+	}
+	return detectExitGeo(proxyURL, transport)
+}
+
+// DetectExitGeoDirect queries ip-api.com directly, without a proxy. Only
+// for explicit --allow-direct opt-ins; the lookup leaves from the real IP.
+func DetectExitGeoDirect() (*GeoProfile, error) {
+	return detectExitGeo("", proxy.DirectTransport())
+}
+
+func detectExitGeo(cacheKey string, transport *http.Transport) (*GeoProfile, error) {
 	geoMu.Lock()
-	if cached, ok := geoCache[proxyURL]; ok {
+	if cached, ok := geoCache[cacheKey]; ok {
 		geoMu.Unlock()
 		return cached, nil
 	}
@@ -150,7 +166,7 @@ func DetectExitGeo(proxyURL string) (*GeoProfile, error) {
 
 	client := &http.Client{
 		Timeout:   10 * time.Second,
-		Transport: proxy.HTTPTransportForProxy(proxyURL),
+		Transport: transport,
 	}
 	resp, err := client.Get("http://ip-api.com/json/?fields=status,country,countryCode,timezone,query")
 	if err != nil {
@@ -185,7 +201,7 @@ func DetectExitGeo(proxyURL string) (*GeoProfile, error) {
 		GeoID:           GeoIDFor(raw.CountryCode),
 	}
 	geoMu.Lock()
-	geoCache[proxyURL] = geo
+	geoCache[cacheKey] = geo
 	geoMu.Unlock()
 	return geo, nil
 }
