@@ -300,9 +300,9 @@ func PatchUnpackedDirWithOptions(unpackedDir string, opts PatchOptions) (*PatchR
 		FileName string
 		Patches  []GatePatch
 	}{
-		{FileName: "Muse.Auth.dll", Patches: append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...)},
-		{FileName: "Muse.Root.dll", Patches: append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...)},
-		{FileName: "Muse.Core.dll", Patches: DefaultTelemetryCorePatches},
+		{FileName: "Muse.Auth.dll", Patches: append(append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...), DefaultNewGateAuthPatches...)},
+		{FileName: "Muse.Root.dll", Patches: append(append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...), DefaultNewGateRootPatches...)},
+		{FileName: "Muse.Core.dll", Patches: append(append([]GatePatch(nil), DefaultTelemetryCorePatches...), DefaultNewGateCorePatches...)},
 	}
 
 	for _, t := range targets {
@@ -322,6 +322,9 @@ func PatchUnpackedDirWithOptions(unpackedDir string, opts PatchOptions) (*PatchR
 		}
 		if count == 0 {
 			continue
+		}
+		if count != len(t.Patches) {
+			return rep, fmt.Errorf("partial patch match in %s: %d of %d methods matched; refusing to report success (restore from .musebak and re-patch, or the build differs from evidence)", t.FileName, count, len(t.Patches))
 		}
 
 		rep.MethodsCount += count
@@ -687,9 +690,9 @@ func IsUnpackedPatched(unpackedDir string) bool {
 		file    string
 		patches []GatePatch
 	}{
-		{file: "Muse.Auth.dll", patches: append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...)},
-		{file: "Muse.Root.dll", patches: append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...)},
-		{file: "Muse.Core.dll", patches: DefaultTelemetryCorePatches},
+		{file: "Muse.Auth.dll", patches: append(append(append([]GatePatch(nil), DefaultAuthPatches...), DefaultTelemetryAuthPatches...), DefaultNewGateAuthPatches...)},
+		{file: "Muse.Root.dll", patches: append(append(append([]GatePatch(nil), DefaultRootPatches...), DefaultTelemetryRootPatches...), DefaultNewGateRootPatches...)},
+		{file: "Muse.Core.dll", patches: append(append([]GatePatch(nil), DefaultTelemetryCorePatches...), DefaultNewGateCorePatches...)},
 	}
 	for _, c := range checks {
 		dllPath := filepath.Join(unpackedDir, c.file)
