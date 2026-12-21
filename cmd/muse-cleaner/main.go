@@ -46,10 +46,14 @@ func runCLI(cmd string, args []string) int {
 	case "doctor":
 		fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
 		probe := fs.Bool("probe", true, "probe Meta/Muse endpoints")
+		allowDirect := fs.Bool("allow-direct", false, "probe endpoints directly from the real IP when no local proxy is found (leaks the real IP to Meta)")
 		if err := fs.Parse(args); err != nil {
 			return 2
 		}
-		rep := doctor.Run(*probe)
+		if *allowDirect {
+			fmt.Println("WARNING: --allow-direct is set; if no local proxy is found, endpoint probes will leave directly from your real IP.")
+		}
+		rep := doctor.Run(*probe, *allowDirect)
 		fmt.Print(doctor.FormatReport(rep))
 		return 0
 	case "autofix":
@@ -117,8 +121,15 @@ func runCLI(cmd string, args []string) int {
 				proxyURL = detected[0].URL()
 				fmt.Printf("Auto-selected local proxy: %s (%s)\n", proxyURL, detected[0].Label)
 			} else {
-				fmt.Println("No local proxy detected; launching without proxy injection.")
+				fmt.Println("No local proxy detected.")
 			}
+		}
+		if !*dryRun {
+			if err := exitGuard(proxyURL); err != nil {
+				fmt.Fprintf(os.Stderr, "launch refused: %v\n", err)
+				return 1
+			}
+			fmt.Println("[OK] Exit guard: proxied exit verified, not Iran.")
 		}
 		if *syncEnv && proxyURL != "" {
 			if code := runEnvSync(proxyURL, *dryRun); code != 0 {
@@ -154,6 +165,8 @@ func runCLI(cmd string, args []string) int {
 			}
 			fmt.Print(proxy.FormatVerifyReport(rep))
 			if len(rep.Bypass) > 0 {
+				fmt.Fprintln(os.Stderr, "BYPASS detected; closing Muse immediately.")
+				closeMuseAndVerify()
 				return 1
 			}
 		}
@@ -372,6 +385,7 @@ func runProxyCommand(args []string) int {
 	case "verify":
 		fs := flag.NewFlagSet("proxy verify", flag.ContinueOnError)
 		proxyFlag := fs.String("proxy", "", "explicit proxy URL (e.g. socks5://127.0.0.1:10808)")
+		allowDirect := fs.Bool("allow-direct", false, "also check the direct exit from the real IP (leaks the real IP to the geo lookup)")
 		if err := fs.Parse(args[1:]); err != nil {
 			return 2
 		}
@@ -382,10 +396,15 @@ func runProxyCommand(args []string) int {
 				fmt.Printf("Auto-selected local proxy: %s (%s)\n", proxyURL, detected[0].Label)
 			}
 		}
-		if geo, err := envsync.DetectExitGeo(""); err == nil {
-			fmt.Printf("Direct exit (no proxy): %s (%s / %s)\n", geo.IP, geo.Country, geo.CountryCode)
+		if *allowDirect {
+			fmt.Println("WARNING: --allow-direct is set; the direct exit check will leave from your real IP.")
+			if geo, err := envsync.DetectExitGeoDirect(); err == nil {
+				fmt.Printf("Direct exit (no proxy): %s (%s / %s)\n", geo.IP, geo.Country, geo.CountryCode)
+			} else {
+				fmt.Printf("Direct exit check failed: %v\n", err)
+			}
 		} else {
-			fmt.Printf("Direct exit check failed: %v\n", err)
+			fmt.Println("Direct exit check skipped (pass --allow-direct to check the real-IP exit).")
 		}
 		if proxyURL != "" {
 			if geo, err := envsync.DetectExitGeo(proxyURL); err == nil {
@@ -606,11 +625,11 @@ func printUsage() {
 	fmt.Println("  muse-cleaner                      (TUI in console, GUI when double-clicked)")
 	fmt.Println("  muse-cleaner gui                  (force GUI)")
 	fmt.Println("  muse-cleaner autofix              (one-click atomic repair + launch + verify)")
-	fmt.Println("  muse-cleaner doctor [--probe=true|false]")
+	fmt.Println("  muse-cleaner doctor [--probe=true|false] [--allow-direct]")
 	fmt.Println("  muse-cleaner env sync [--dry-run] [--proxy socks5://127.0.0.1:10808]")
 	fmt.Println("  muse-cleaner env restore [WindowsTimezone]")
 	fmt.Println("  muse-cleaner launch [--proxy socks5://127.0.0.1:10808] [--sync-env=true] [--force] [--verify] [--dry-run]")
-	fmt.Println("  muse-cleaner proxy verify [--proxy socks5://127.0.0.1:10808]")
+	fmt.Println("  muse-cleaner proxy verify [--proxy socks5://127.0.0.1:10808] [--allow-direct]")
 	fmt.Println("  muse-cleaner proxy force [on|off|status]   (admin; fences Muse to the local proxy, no TUN needed)")
 	fmt.Println("  muse-cleaner proxy wer [on|off|status]     (admin; fence Windows Error Reporting)")
 	fmt.Println("  muse-cleaner proxy restore                 (restore pre-cleaner Windows system proxy)")
@@ -635,6 +654,7 @@ type stepEvent struct {
 }
 
 var autoFixSteps = []string{
+	"Step 0: close Muse and verify exit",
 	"Detect local proxy",
 	"Doctor: Muse package and endpoints",
 	"Exit guard: proxied exit must not be Iran",
@@ -684,6 +704,45 @@ func logRunLine(format string, args ...any) {
 	fmt.Fprintf(f, "%s %s\n", time.Now().Format("2006-01-02 15:04:05"), fmt.Sprintf(format, args...))
 }
 
+// closeMuseAndVerify closes the full Muse process tree and waits until
+// Muse.Root is actually gone. Returns false if it is still running after
+// the timeout; callers must not change proxy/firewall/env state or launch
+// anything while an unfenced Muse is alive.
+func closeMuseAndVerify() bool {
+	if !doctor.IsMuseRunning() {
+		return true
+	}
+	proxy.CloseMuse()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if !doctor.IsMuseRunning() {
+			return true
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return !doctor.IsMuseRunning()
+}
+
+// exitGuard refuses to launch Muse unless the proxied exit is verified and
+// is not Iran. An empty proxy or a failed lookup is a refusal, never a
+// silent pass.
+func exitGuard(proxyURL string) error {
+	if strings.TrimSpace(proxyURL) == "" {
+		return fmt.Errorf("no local proxy; refusing to launch Muse without proxy injection")
+	}
+	geo, err := envsync.DetectExitGeo(proxyURL)
+	if err != nil {
+		return fmt.Errorf("cannot verify proxied exit: %w", err)
+	}
+	if strings.EqualFold(geo.CountryCode, "IR") {
+		return fmt.Errorf("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
+	}
+	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
+		return err
+	}
+	return nil
+}
+
 func runAutoFix(progress func(stepEvent)) (string, error) {
 	if progress == nil {
 		progress = func(stepEvent) {}
@@ -711,6 +770,46 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 		progress(stepEvent{Index: step, Total: total, Label: autoFixSteps[step-1], State: "info", Detail: d})
 	}
 
+	// Global rollback across every applied step, in reverse order. Each
+	// step is already atomic on its own; this undoes earlier steps when a
+	// later one fails, so AutoFix never leaves a half-applied state.
+	var proxyApplied, fenceApplied, envApplied bool
+	rollback := func() {
+		if envApplied {
+			if err := envsync.RestoreEnvSettings(); err != nil {
+				info("rollback: timezone/locale restore failed: %v", err)
+			} else {
+				info("rollback: timezone/locale/GeoID restored")
+			}
+			envApplied = false
+		}
+		if fenceApplied {
+			if _, err := proxy.ForceProxyOff(); err != nil {
+				info("rollback: firewall fence removal failed: %v", err)
+			} else {
+				info("rollback: firewall fence removed")
+			}
+			fenceApplied = false
+		}
+		if proxyApplied {
+			if err := proxy.RestoreWindowsSystemProxy(); err != nil {
+				info("rollback: system proxy restore failed: %v", err)
+			}
+			if err := proxy.RestoreUserProxyEnv(); err != nil {
+				info("rollback: user proxy env restore failed: %v", err)
+			}
+			info("rollback: system proxy + user env restored")
+			proxyApplied = false
+		}
+	}
+
+	run()
+	if !closeMuseAndVerify() {
+		fail("Muse is still running after close attempt; refusing to change proxy/firewall/env under a live unfenced Muse")
+		return "NOT FIXED: Muse would not close.", fmt.Errorf("Muse still running")
+	}
+	ok("Muse closed and exit verified before any state change")
+
 	run()
 	detected := proxy.DetectLocalProxies(250 * time.Millisecond)
 	if len(detected) == 0 {
@@ -721,7 +820,7 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	ok("proxy %s (%s)", proxyURL, detected[0].Label)
 
 	run()
-	rep := doctor.Run(true)
+	rep := doctor.Run(true, false)
 	if rep.Package.PackageFullName == "" {
 		fail("Muse package not found; install Muse first")
 		return "NOT FIXED: Muse package missing.", fmt.Errorf("Muse package missing")
@@ -729,6 +828,8 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	ok("package %s (Status %s)", rep.Package.PackageFullName, rep.Package.Status)
 	for _, ep := range rep.EndpointResults {
 		switch {
+		case ep.Class == "skipped":
+			info("%s -> skipped (%s)", ep.URL, ep.Note)
 		case ep.Error != "":
 			fail("%s -> %s", ep.URL, ep.Error)
 		case ep.Class == "fail":
@@ -753,23 +854,31 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 		fail("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
 		return "NOT FIXED: VPN exit is Iran; fix the VPN server first.", fmt.Errorf("iran exit")
 	}
-	ok("exit %s (%s / %s)", geo.IP, geo.Country, geo.CountryCode)
+	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
+		fail("split-tunnel check failed: %v", err)
+		return "NOT FIXED: Meta unreachable through the proxy; Muse not launched.", err
+	}
+	ok("exit %s (%s / %s, source %s, consensus %v); Meta reachable through the proxy", geo.IP, geo.Country, geo.CountryCode, geo.Source, geo.Consensus)
 
 	run()
 	if err := proxy.ApplyProxySettings(proxyURL); err != nil {
 		fail("atomic proxy apply failed and rolled back: %v", err)
 		return "NOT FIXED: proxy apply failed (rolled back).", err
 	}
+	proxyApplied = true
 	ok("system proxy + user env applied and read-back verified")
 
 	run()
 	rules, err := proxy.ForceProxyOn("")
 	if err != nil {
 		fail("firewall fence failed and rolled back: %v", err)
+		rollback()
 		return "NOT FIXED: firewall fence failed; Muse NOT launched unfenced.", err
 	}
+	fenceApplied = true
 	if err := proxy.VerifyForceProxy(""); err != nil {
 		fail("fence verification failed: %v", err)
+		rollback()
 		return "NOT FIXED: fence verification failed; Muse NOT launched unfenced.", err
 	}
 	ok("%d firewall rules active and verified (IPv4+IPv6, TCP+UDP)", len(rules))
@@ -777,16 +886,23 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	run()
 	if err := envsync.ApplyEnvSettings(geo); err != nil {
 		fail("env sync failed and rolled back: %v", err)
+		rollback()
 		return "NOT FIXED: timezone/locale sync failed (rolled back).", err
 	}
+	envApplied = true
 	ok("timezone -> %s, locale -> %s, GeoID -> %d", geo.WindowsTimezone, geo.Locale, geo.GeoID)
 
 	run()
-	proxy.CloseMuse()
-	ok("Muse closed (full process tree)")
+	if !closeMuseAndVerify() {
+		fail("Muse reappeared and would not close before relaunch")
+		rollback()
+		return "NOT FIXED: Muse would not close for relaunch.", fmt.Errorf("Muse still running")
+	}
+	ok("Muse closed (full process tree, exit verified)")
 	res, err := proxy.LaunchMuse(proxy.LaunchOptions{ProxyURL: proxyURL})
 	if err != nil {
 		fail("launch: %v", err)
+		rollback()
 		return "NOT FIXED: launch failed.", err
 	}
 	_ = res
@@ -798,8 +914,10 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	}
 	audit := pollAudit(proxyPortFromURL(proxyURL), 20*time.Second)
 	if audit == nil {
-		fail("connection audit failed")
-		return "NOT FIXED: audit failed.", fmt.Errorf("audit failed")
+		fail("connection audit failed; closing Muse rather than leaving it unverified")
+		closeMuseAndVerify()
+		rollback()
+		return "NOT FIXED: audit failed; Muse closed.", fmt.Errorf("audit failed")
 	}
 	for _, line := range strings.Split(strings.TrimSpace(proxy.FormatVerifyReport(audit)), "\n") {
 		info("%s", line)
@@ -814,7 +932,10 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 
 	switch {
 	case len(audit.Bypass) > 0:
-		return "NOT FIXED: direct connections remain; see the BYPASS lines above.", fmt.Errorf("bypass connections remain")
+		fail("%d bypass connection(s) detected; closing Muse immediately", len(audit.Bypass))
+		closeMuseAndVerify()
+		rollback()
+		return "NOT FIXED: direct connections remain; Muse closed. See the BYPASS lines above.", fmt.Errorf("bypass connections remain")
 	case len(audit.Proxied) > 0:
 		return "ALL GOOD: Muse traffic goes through the local proxy, no direct path (TCP v4+v6 + UDP snapshot).", nil
 	default:

@@ -39,16 +39,18 @@ type EndpointResult struct {
 
 // Report aggregates all diagnostic checks for Muse.
 type Report struct {
-	Package          PackageInfo
-	DataDir          string
-	WebView2Found    bool
-	WebView2Version  string
-	LocalProxies     []proxy.DetectedProxy
-	ActiveProxyUsed  string
-	EndpointResults  []EndpointResult
-	MuseRunning      bool
-	FunnelState      string
-	WERFenceActive   bool
+	Package         PackageInfo
+	DataDir         string
+	WebView2Found   bool
+	WebView2Version string
+	LocalProxies    []proxy.DetectedProxy
+	ActiveProxyUsed string
+	DirectProbe     bool
+	ProbeSkipped    string
+	EndpointResults []EndpointResult
+	MuseRunning     bool
+	FunnelState     string
+	WERFenceActive  bool
 }
 
 var defaultEndpoints = []string{
@@ -70,7 +72,10 @@ var blockMarkers = []string{
 }
 
 // Run executes read-only diagnostics on the local Muse installation, proxies, and Meta endpoints.
-func Run(probeEndpoints bool) *Report {
+// Endpoint probes are fail-closed: with no local proxy they are skipped
+// unless allowDirect is set, in which case they leave from the real IP and
+// the caller must have warned the user.
+func Run(probeEndpoints, allowDirect bool) *Report {
 	rep := &Report{
 		Package:     InspectPackage(),
 		MuseRunning: IsMuseRunning(),
@@ -87,7 +92,18 @@ func Run(probeEndpoints bool) *Report {
 	rep.FunnelState = ReadFunnelState(rep.DataDir)
 	rep.WERFenceActive = proxy.WERFenceActive()
 	if probeEndpoints {
-		rep.EndpointResults = ProbeEndpoints(defaultEndpoints, rep.ActiveProxyUsed)
+		switch {
+		case rep.ActiveProxyUsed != "":
+			rep.EndpointResults = ProbeEndpoints(defaultEndpoints, rep.ActiveProxyUsed)
+		case allowDirect:
+			rep.DirectProbe = true
+			rep.EndpointResults = ProbeEndpointsDirect(defaultEndpoints)
+		default:
+			rep.ProbeSkipped = "no local proxy detected; endpoint probes skipped so nothing leaves from the real IP (pass --allow-direct to probe directly)"
+			for _, ep := range defaultEndpoints {
+				rep.EndpointResults = append(rep.EndpointResults, EndpointResult{URL: ep, Class: "skipped", Note: "no local proxy; not probed directly"})
+			}
+		}
 	}
 	return rep
 }
@@ -170,9 +186,27 @@ func ReadFunnelState(dataDir string) string {
 	return ""
 }
 
-// ProbeEndpoints probes all endpoints in parallel with a shared transport.
+// ProbeEndpoints probes all endpoints in parallel through proxyURL. An
+// invalid proxy fails every probe; it never falls back to a direct probe.
 func ProbeEndpoints(endpoints []string, proxyURL string) []EndpointResult {
-	transport := proxy.HTTPTransportForProxy(proxyURL)
+	transport, err := proxy.HTTPTransportForProxy(proxyURL)
+	if err != nil {
+		results := make([]EndpointResult, len(endpoints))
+		for i, ep := range endpoints {
+			results[i] = EndpointResult{URL: ep, Error: err.Error(), Class: "fail"}
+		}
+		return results
+	}
+	return probeEndpointsWithTransport(endpoints, transport)
+}
+
+// ProbeEndpointsDirect probes all endpoints directly, without a proxy. Only
+// for explicit --allow-direct opt-ins; probes leave from the real IP.
+func ProbeEndpointsDirect(endpoints []string) []EndpointResult {
+	return probeEndpointsWithTransport(endpoints, proxy.DirectTransport())
+}
+
+func probeEndpointsWithTransport(endpoints []string, transport *http.Transport) []EndpointResult {
 	results := make([]EndpointResult, len(endpoints))
 	var wg sync.WaitGroup
 	for i, ep := range endpoints {
@@ -186,9 +220,14 @@ func ProbeEndpoints(endpoints []string, proxyURL string) []EndpointResult {
 	return results
 }
 
-// ProbeEndpoint checks HTTP reachability and latency to a target URL.
+// ProbeEndpoint checks HTTP reachability and latency to a target URL
+// through proxyURL. An invalid proxy fails the probe; never direct.
 func ProbeEndpoint(targetURL string, proxyURL string) EndpointResult {
-	return probeWithTransport(targetURL, proxy.HTTPTransportForProxy(proxyURL))
+	transport, err := proxy.HTTPTransportForProxy(proxyURL)
+	if err != nil {
+		return EndpointResult{URL: targetURL, Error: err.Error(), Class: "fail"}
+	}
+	return probeWithTransport(targetURL, transport)
 }
 
 func probeWithTransport(targetURL string, transport *http.Transport) EndpointResult {
@@ -279,10 +318,19 @@ func FormatReport(r *Report) string {
 	} else {
 		sb.WriteString("[WARN] No common local proxy listeners detected (10808, 2080, 7890, 1080)\n")
 	}
+	if r.ProbeSkipped != "" {
+		sb.WriteString(fmt.Sprintf("[WARN] Endpoint probes skipped: %s\n", r.ProbeSkipped))
+	}
 	if len(r.EndpointResults) > 0 {
-		sb.WriteString(fmt.Sprintf("Endpoint Probes (proxy=%s):\n", r.ActiveProxyUsed))
+		via := r.ActiveProxyUsed
+		if r.DirectProbe {
+			via = "DIRECT (--allow-direct; real IP)"
+		}
+		sb.WriteString(fmt.Sprintf("Endpoint Probes (proxy=%s):\n", via))
 		for _, ep := range r.EndpointResults {
 			switch {
+			case ep.Class == "skipped":
+				sb.WriteString(fmt.Sprintf("  [SKIP] %s -> %s\n", ep.URL, ep.Note))
 			case ep.Error != "":
 				sb.WriteString(fmt.Sprintf("  [FAIL] %s -> %s (%s)\n", ep.URL, ep.Error, ep.Latency.Round(time.Millisecond)))
 			case ep.Class == "fail":

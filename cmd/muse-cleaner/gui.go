@@ -600,6 +600,7 @@ func defaultSteps() []stepRow {
 // shortStepLabel trims AutoFix step labels for the compact card.
 func shortStepLabel(l string) string {
 	repl := map[string]string{
+		"Step 0: close Muse and verify exit":                         "Close Muse (Step 0)",
 		"Doctor: Muse package and endpoints":                         "Doctor: package and endpoints",
 		"Exit guard: proxied exit must not be Iran":                  "Exit guard: not Iran",
 		"Apply system proxy and user environment (atomic)":           "Apply proxy settings (atomic)",
@@ -1524,7 +1525,7 @@ func (g *guiState) jobDoctor() {
 		{label: "VM lease state"},
 	})
 	g.setStep(0, stepRun, "")
-	rep := doctor.Run(true)
+	rep := doctor.Run(true, false)
 	if rep.Package.PackageFullName == "" {
 		g.setStep(0, stepFail, "package not found")
 		g.setVerdict("Doctor: Muse package not found. Install Muse first.", 2)
@@ -1533,21 +1534,27 @@ func (g *guiState) jobDoctor() {
 	}
 	g.setStep(0, stepOK, fmt.Sprintf("%s · %s", rep.Package.PackageFullName, rep.Package.Status))
 	g.setProgress(0.33)
-	okCount, failCount := 0, 0
+	okCount, failCount, skipCount := 0, 0, 0
 	firstFail := ""
 	for _, ep := range rep.EndpointResults {
-		if ep.Error != "" || ep.Class == "fail" {
+		switch {
+		case ep.Class == "skipped":
+			skipCount++
+		case ep.Error != "" || ep.Class == "fail":
 			failCount++
 			if firstFail == "" {
 				firstFail = ep.URL
 			}
-		} else {
+		default:
 			okCount++
 		}
 	}
-	if failCount == 0 {
+	switch {
+	case skipCount > 0 && failCount == 0:
+		g.setStep(1, stepFail, fmt.Sprintf("%d skipped · no local proxy", skipCount))
+	case failCount == 0:
 		g.setStep(1, stepOK, fmt.Sprintf("%d/%d OK", okCount, len(rep.EndpointResults)))
-	} else {
+	default:
 		g.setStep(1, stepFail, fmt.Sprintf("%d failed · %s", failCount, firstFail))
 	}
 	g.setProgress(0.66)
@@ -1557,10 +1564,14 @@ func (g *guiState) jobDoctor() {
 	}
 	g.setStep(2, stepOK, funnel)
 	g.setProgress(1)
-	if failCount == 0 {
+	switch {
+	case skipCount > 0 && failCount == 0:
+		g.setVerdict("Doctor finished — endpoint probes skipped: no local proxy, nothing probed directly. Start v2rayN, then run Doctor again.", 2)
+		g.finishJob(false)
+	case failCount == 0:
 		g.setVerdict("Doctor finished — everything reachable through the proxy.", 1)
 		g.finishJob(true)
-	} else {
+	default:
 		g.setVerdict("Doctor finished with endpoint failures. Run AutoFix.", 2)
 		g.finishJob(false)
 	}

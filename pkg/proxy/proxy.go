@@ -3,6 +3,7 @@ package proxy
 import (
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -332,6 +333,29 @@ func proxyHostPort(proxyURL string) string {
 	return hostPort
 }
 
+// winINETProxyServer renders proxyURL as a WinINET ProxyServer value. A
+// SOCKS proxy must carry the socks= prefix; a bare host:port is read by
+// WinINET (and WinHTTP) as an HTTP proxy, which silently breaks every
+// consumer that honors the system proxy. Empty or unsupported schemes are
+// an error, never a bare host:port guess.
+func winINETProxyServer(proxyURL string) (string, error) {
+	parsed, err := url.Parse(strings.TrimSpace(proxyURL))
+	if err != nil {
+		return "", fmt.Errorf("invalid proxy URL %q: %w", proxyURL, err)
+	}
+	if parsed.Host == "" {
+		return "", fmt.Errorf("invalid proxy URL %q: missing host", proxyURL)
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "socks5", "socks5h":
+		return "socks=" + parsed.Host, nil
+	case "http", "https":
+		return parsed.Host, nil
+	default:
+		return "", fmt.Errorf("unsupported proxy scheme in %q (want http, https, socks5 or socks5h)", proxyURL)
+	}
+}
+
 // userEnvProxyVars are written to HKCU\Environment so every new process in
 // the user session inherits the proxy.
 var userEnvProxyVars = []string{
@@ -450,9 +474,9 @@ func backupSystemProxyOnce() {
 // proxyURL: snapshot old values, write new ones, read back and verify every
 // value; on any mismatch the snapshot is restored and an error returned.
 func ApplyProxySettings(proxyURL string) error {
-	hostPort := proxyHostPort(proxyURL)
-	if hostPort == "" {
-		return fmt.Errorf("empty proxy host:port")
+	hostPort, err := winINETProxyServer(proxyURL)
+	if err != nil {
+		return err
 	}
 	backupSystemProxyOnce()
 	snap := takeProxySnapshot()
@@ -503,7 +527,10 @@ func ApplyProxySettings(proxyURL string) error {
 // VerifyProxySettings reads back the system proxy + user env and checks
 // they match proxyURL exactly.
 func VerifyProxySettings(proxyURL string) error {
-	hostPort := proxyHostPort(proxyURL)
+	hostPort, err := winINETProxyServer(proxyURL)
+	if err != nil {
+		return err
+	}
 	k, err := win32.OpenKey(win32.HKCU, internetSettingsKey, false)
 	if err != nil {
 		return err

@@ -24,6 +24,8 @@ type GeoProfile struct {
 	WindowsTimezone string `json:"windowsTimezone"`
 	Locale          string `json:"locale"`
 	GeoID           int    `json:"geoId"`
+	Source          string `json:"source"`
+	Consensus       bool   `json:"consensus"`
 }
 
 var ianaToWindowsTZ = map[string]string{
@@ -133,61 +135,214 @@ func GeoIDFor(countryCode string) int {
 	return countryToGeoID[strings.ToUpper(strings.TrimSpace(countryCode))]
 }
 
+// geoCacheTTL bounds how long a geo result may be reused. The exit can
+// flip provider-side at any time, so a process-lifetime cache can keep
+// asserting a country the traffic no longer exits from.
+const geoCacheTTL = 60 * time.Second
+
+type geoCacheEntry struct {
+	geo *GeoProfile
+	at  time.Time
+}
+
 var (
 	geoMu    sync.Mutex
-	geoCache = map[string]*GeoProfile{}
+	geoCache = map[string]geoCacheEntry{}
 )
 
-// DetectExitGeo queries ip-api.com through the given proxyURL (or direct if
-// empty). Results are cached per proxyURL for the process run.
+// geoSource is one HTTPS geo lookup endpoint. Both sources are queried
+// through the same transport and must agree on the country; a single
+// source answering is accepted but marked non-consensus, and a country
+// disagreement is an error, never a coin flip.
+type geoSource struct {
+	name string
+	url  string
+}
+
+var geoSources = []geoSource{
+	{"ipapi.co", "https://ipapi.co/json/"},
+	{"ipwho.is", "https://ipwho.is/"},
+}
+
+type rawGeo struct {
+	source      string
+	ip          string
+	country     string
+	countryCode string
+	timezone    string
+}
+
+// DetectExitGeo queries HTTPS geo sources through the given proxyURL and
+// requires country consensus when both answer. It is fail-closed: an empty
+// or invalid proxyURL is an error, never a direct lookup from the real IP.
+// Results are cached per proxyURL for geoCacheTTL.
 func DetectExitGeo(proxyURL string) (*GeoProfile, error) {
+	transport, err := proxy.HTTPTransportForProxy(proxyURL)
+	if err != nil {
+		return nil, err
+	}
+	return detectExitGeo(proxyURL, transport)
+}
+
+// DetectExitGeoDirect queries the geo sources directly, without a proxy.
+// Only for explicit --allow-direct opt-ins; the lookup leaves from the
+// real IP.
+func DetectExitGeoDirect() (*GeoProfile, error) {
+	return detectExitGeo("", proxy.DirectTransport())
+}
+
+func detectExitGeo(cacheKey string, transport *http.Transport) (*GeoProfile, error) {
 	geoMu.Lock()
-	if cached, ok := geoCache[proxyURL]; ok {
+	if cached, ok := geoCache[cacheKey]; ok && time.Since(cached.at) < geoCacheTTL {
 		geoMu.Unlock()
-		return cached, nil
+		return cached.geo, nil
 	}
 	geoMu.Unlock()
 
 	client := &http.Client{
 		Timeout:   10 * time.Second,
-		Transport: proxy.HTTPTransportForProxy(proxyURL),
+		Transport: transport,
 	}
-	resp, err := client.Get("http://ip-api.com/json/?fields=status,country,countryCode,timezone,query")
+	var results []*rawGeo
+	var errs []string
+	for _, src := range geoSources {
+		raw, err := queryGeoSource(client, src)
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %v", src.name, err))
+			continue
+		}
+		results = append(results, raw)
+	}
+	geo, err := mergeGeoResults(results)
 	if err != nil {
-		return nil, fmt.Errorf("geo lookup failed: %w", err)
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
+		if len(errs) > 0 {
+			return nil, fmt.Errorf("%w (source errors: %s)", err, strings.Join(errs, "; "))
+		}
 		return nil, err
-	}
-	var raw struct {
-		Status      string `json:"status"`
-		Country     string `json:"country"`
-		CountryCode string `json:"countryCode"`
-		Timezone    string `json:"timezone"`
-		Query       string `json:"query"`
-	}
-	if err := json.Unmarshal(body, &raw); err != nil {
-		return nil, err
-	}
-	if raw.Status != "success" {
-		return nil, fmt.Errorf("geo lookup returned status=%q", raw.Status)
-	}
-	winTZ, locale := MapTimezoneAndLocale(raw.Timezone, raw.CountryCode)
-	geo := &GeoProfile{
-		IP:              raw.Query,
-		Country:         raw.Country,
-		CountryCode:     raw.CountryCode,
-		IANATimezone:    raw.Timezone,
-		WindowsTimezone: winTZ,
-		Locale:          locale,
-		GeoID:           GeoIDFor(raw.CountryCode),
 	}
 	geoMu.Lock()
-	geoCache[proxyURL] = geo
+	geoCache[cacheKey] = geoCacheEntry{geo: geo, at: time.Now()}
 	geoMu.Unlock()
 	return geo, nil
+}
+
+func queryGeoSource(client *http.Client, src geoSource) (*rawGeo, error) {
+	req, err := http.NewRequest(http.MethodGet, src.url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "MuseCleaner/0.6")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	if err != nil {
+		return nil, err
+	}
+	switch src.name {
+	case "ipapi.co":
+		var raw struct {
+			IP          string `json:"ip"`
+			CountryName string `json:"country_name"`
+			CountryCode string `json:"country_code"`
+			Timezone    string `json:"timezone"`
+			Error       bool   `json:"error"`
+			Reason      string `json:"reason"`
+		}
+		if err := json.Unmarshal(body, &raw); err != nil {
+			return nil, err
+		}
+		if raw.Error || raw.CountryCode == "" {
+			return nil, fmt.Errorf("lookup failed: %s", raw.Reason)
+		}
+		return &rawGeo{source: src.name, ip: raw.IP, country: raw.CountryName, countryCode: raw.CountryCode, timezone: raw.Timezone}, nil
+	case "ipwho.is":
+		var raw struct {
+			IP          string `json:"ip"`
+			Success     bool   `json:"success"`
+			Country     string `json:"country"`
+			CountryCode string `json:"country_code"`
+			Timezone    struct {
+				ID string `json:"id"`
+			} `json:"timezone"`
+		}
+		if err := json.Unmarshal(body, &raw); err != nil {
+			return nil, err
+		}
+		if !raw.Success || raw.CountryCode == "" {
+			return nil, fmt.Errorf("lookup failed")
+		}
+		return &rawGeo{source: src.name, ip: raw.IP, country: raw.Country, countryCode: raw.CountryCode, timezone: raw.Timezone.ID}, nil
+	default:
+		return nil, fmt.Errorf("unknown geo source %q", src.name)
+	}
+}
+
+// mergeGeoResults builds the profile from the answering sources. Two
+// answers must agree on the country code; disagreement means the exit is
+// ambiguous (split routing or a flipping pool) and is an error.
+func mergeGeoResults(results []*rawGeo) (*GeoProfile, error) {
+	if len(results) == 0 {
+		return nil, fmt.Errorf("geo lookup failed on all sources")
+	}
+	first := results[0]
+	for _, other := range results[1:] {
+		if !strings.EqualFold(other.countryCode, first.countryCode) {
+			return nil, fmt.Errorf("geo sources disagree on exit country: %s says %s (%s), %s says %s (%s)",
+				first.source, first.countryCode, first.ip, other.source, other.countryCode, other.ip)
+		}
+	}
+	winTZ, locale := MapTimezoneAndLocale(first.timezone, first.countryCode)
+	sources := make([]string, len(results))
+	for i, r := range results {
+		sources[i] = r.source
+	}
+	return &GeoProfile{
+		IP:              first.ip,
+		Country:         first.country,
+		CountryCode:     strings.ToUpper(first.countryCode),
+		IANATimezone:    first.timezone,
+		WindowsTimezone: winTZ,
+		Locale:          locale,
+		GeoID:           GeoIDFor(first.countryCode),
+		Source:          strings.Join(sources, "+"),
+		Consensus:       len(results) > 1,
+	}, nil
+}
+
+// ProbeMetaThroughProxy verifies Meta is reachable through the active
+// proxy itself, catching split-tunneling where geo lookups exit via the
+// proxy but Muse traffic would not (or vice versa). Any HTTP response
+// counts as reachable; only a transport error fails.
+func ProbeMetaThroughProxy(proxyURL string) error {
+	transport, err := proxy.HTTPTransportForProxy(proxyURL)
+	if err != nil {
+		return err
+	}
+	client := &http.Client{
+		Timeout:   10 * time.Second,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	req, err := http.NewRequest(http.MethodHead, "https://muse.ai", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "MuseCleaner/0.6")
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("Meta unreachable through the proxy (possible split-tunneling): %w", err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	return nil
 }
 
 // --- Native timezone / locale / GeoID ---
