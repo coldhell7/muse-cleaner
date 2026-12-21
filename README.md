@@ -101,16 +101,18 @@ If any step fails, **everything rolls back automatically** and Muse is **never**
 
 | Mode | Command / Usage | Best for |
 |---|---|---|
-| **GUI** | Double-click `muse-cleaner-gui.exe` *(default)* | Everyday one-click use with Jolly |
-| **TUI** | `muse-cleaner tui` | Full-screen keyboard terminal UI |
+| **GUI** | Double-click `muse-cleaner-gui.exe` *(or `muse-cleaner gui`)* | Everyday one-click use with Jolly |
+| **TUI** | `muse-cleaner` *(in terminal)* | Full-screen keyboard terminal UI |
 | **CLI** | `muse-cleaner help` | Scripting, automation, diagnostics |
 
 ```powershell
-muse-cleaner doctor          # Inspect Muse package, proxy, and endpoints
-muse-cleaner proxy force on  # Install & verify firewall fence (elevated)
-muse-cleaner verify          # Audit live Muse connections (confirm 0 bypass)
-muse-cleaner patch --dry-run # Check patch status without modifying files
-muse-cleaner help            # Full command list
+muse-cleaner autofix          # One-click atomic repair + launch + verify
+muse-cleaner doctor           # Inspect Muse package, proxy, and endpoints
+muse-cleaner proxy force on   # Install & verify firewall fence (elevated)
+muse-cleaner proxy verify     # Audit live Muse connections (confirm 0 bypass)
+muse-cleaner patch --dry-run  # Check patch status without modifying files
+muse-cleaner rollback         # Restore proxy, fence, environment & patches
+muse-cleaner help             # Full command list
 ```
 
 ---
