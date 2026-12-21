@@ -1,6 +1,6 @@
 <div dir="rtl" align="center">
 
-<img src="docs/jolly.gif" alt="Jolly — عروسک Muse Cleaner" width="150">
+<img src="docs/jolly.webp" alt="Jolly — عروسک Muse Cleaner" width="160">
 
 # Muse Cleaner
 
