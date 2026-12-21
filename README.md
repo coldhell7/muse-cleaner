@@ -4,10 +4,10 @@
 
 # Muse Cleaner
 
-**100% automatic, leak-free Muse entry for Windows â€” one click, zero manual setup.**
+**100% automatic, leak-free Muse entry for Windows — one click, zero manual setup.**
 
 > **For every land where a sanctions gate stands between people and the tools of the modern world.**<br>
-> ðŸ‡®ðŸ‡· ðŸ‡¨ðŸ‡º ðŸ‡¸ðŸ‡¾ ðŸ‡°ðŸ‡µ ðŸ‡·ðŸ‡º ðŸ‡§ðŸ‡¾ ðŸ‡»ðŸ‡ª ðŸ‡²ðŸ‡² &nbsp;Â·&nbsp; *Geography is not a crime. Free, open source, forever.*
+> 🇮🇷 🇨🇺 🇸🇾 🇰🇵 🇷🇺 🇧🇾 🇻🇪 🇲🇲 &nbsp;·&nbsp; *Geography is not a crime. Free, open source, forever.*
 
 <p>
   <a href="https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml"><img src="https://github.com/dalroot/muse-cleaner/actions/workflows/build.yml/badge.svg" alt="Build Status"></a>
@@ -23,11 +23,11 @@
 </p>
 
 <p>
-  <strong>English</strong> Â· <a href="README.fa.md">ÙØ§Ø±Ø³ÛŒ</a>
+  <strong>English</strong> · <a href="README.fa.md">فارسی</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="https://dalroot.github.io/muse-cleaner/">Website</a> Â·
-  <a href="https://t.me/dallrep">Telegram</a> Â·
-  <a href="https://x.com/musepersian">X</a> Â·
+  <a href="https://dalroot.github.io/muse-cleaner/">Website</a> ·
+  <a href="https://t.me/dallrep">Telegram</a> ·
+  <a href="https://x.com/musepersian">X</a> ·
   <a href="https://dalroot.github.io/muse-cleaner/#donate">Donate</a>
 </p>
 
@@ -44,60 +44,60 @@
 | File | Link |
 |---|---|
 | <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) *(recommended, portable)* |
-| ðŸ“¦ All Releases & Changelogs | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
-| ðŸ” Checksums & Provenance | `SHA256SUMS.txt` + GitHub Actions build attestation |
+| 📦 All Releases & Changelogs | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
+| 🔐 Checksums & Provenance | `SHA256SUMS.txt` + GitHub Actions build attestation |
 
 > [!NOTE]
 > Official builds are produced **only** by GitHub Actions directly from this source repository. Never download Muse Cleaner from unofficial mirrors or third-party channels.
 
 > [!TIP]
-> **Windows SmartScreen:** While builds are not yet Authenticode-signed, Windows may show *"Windows protected your PC"* on first run. Only click **More info â†’ Run anyway** after matching the file's SHA-256 hash against `SHA256SUMS.txt`.
+> **Windows SmartScreen:** While builds are not yet Authenticode-signed, Windows may show *"Windows protected your PC"* on first run. Only click **More info → Run anyway** after matching the file's SHA-256 hash against `SHA256SUMS.txt`.
 
 ---
 
-## ðŸš€ Quick Start (Everything Is Automatic)
+## 🚀 Quick Start (Everything Is Automatic)
 
 You do **not** need to configure proxies, edit Windows Firewall rules, or change your timezone manually. **One click does everything automatically:**
 
 1. **Keep your local proxy running** (v2rayN / Xray / Clash / Happ / Sing-box) on a **non-sanctioned exit country**.
-2. **Open `muse-cleaner-gui.exe`** â€” single portable file, no installer, zero external runtime dependencies.
+2. **Open `muse-cleaner-gui.exe`** — single portable file, no installer, zero external runtime dependencies.
 3. **Click `AutoFix + Launch Muse`** and approve UAC when asked.
 
 Muse Cleaner automatically detects your proxy, checks your exit IP, applies proxy settings, installs & verifies the 7 firewall rules, syncs timezone/locale, launches Muse, and audits live connections for **0 bypass**. If anything fails, it rolls everything back automatically.
 
-> **Need to undo everything?** Click **`Rollback`** at any time â€” one click restores your original proxy, firewall rules, and region settings.
+> **Need to undo everything?** Click **`Rollback`** at any time — one click restores your original proxy, firewall rules, and region settings.
 
 ---
 
-## âœ¨ What It Does
+## ✨ What It Does
 
-1. **Detect local proxy** â€” Finds your active local SOCKS5/HTTP proxy automatically.
-2. **Doctor check** â€” Inspects the Muse package, WebView2 runtimes, and required endpoints.
-3. **Exit guard (not Iran)** â€” Refuses to continue if your proxy exit geolocates to a blocked country.
-4. **Apply proxy settings (atomic)** â€” Updates system proxy and user environment variables safely.
-5. **Firewall fence (atomic)** â€” Installs 7 Windows Firewall outbound block rules (`IPv4 + IPv6`, `TCP + UDP`) so every Muse process can talk **only** to your local proxy â€” then verifies coverage by semantic read-back.
-6. **Sync timezone & locale** â€” Matches Windows TimeZone, Culture, and GeoID to your proxy exit region.
-7. **Restart Muse** â€” Relaunches Muse strictly behind the verified fence.
-8. **Audit & verify** â€” Inspects live Muse connections and confirms **0 bypass**.
+1. **Detect local proxy** — Finds your active local SOCKS5/HTTP proxy automatically.
+2. **Doctor check** — Inspects the Muse package, WebView2 runtimes, and required endpoints.
+3. **Exit guard (not Iran)** — Refuses to continue if your proxy exit geolocates to a blocked country.
+4. **Apply proxy settings (atomic)** — Updates system proxy and user environment variables safely.
+5. **Firewall fence (atomic)** — Installs 7 Windows Firewall outbound block rules (`IPv4 + IPv6`, `TCP + UDP`) so every Muse process can talk **only** to your local proxy — then verifies coverage by semantic read-back.
+6. **Sync timezone & locale** — Matches Windows TimeZone, Culture, and GeoID to your proxy exit region.
+7. **Restart Muse** — Relaunches Muse strictly behind the verified fence.
+8. **Audit & verify** — Inspects live Muse connections and confirms **0 bypass**.
 
 If any step fails, **everything rolls back automatically** and Muse is **never** launched unfenced.
 
 ---
 
-## ðŸ›¡ï¸ Privacy & Security
+## 🛡️ Privacy & Security
 
 - **No telemetry, no analytics, no tracking.** Zero data is collected or sent to any developer server.
 - **No external runtime dependencies.** Built in pure Go using Windows system APIs only.
 - **Local-first / offline core.** Config inspection, firewall management, cache cleanup, timezone sync, and verification run 100% locally. The **only** outbound network checks happen when you trigger them (exit IP/country & endpoint checks), routed through **your local proxy**.
 - **Browser-only links.** Clicking footer links simply opens your default browser; the app never phones home for them.
 - **Never unfenced.** Muse launches only after all 7 firewall rules are installed and read-back verified.
-- **Atomic & reversible.** Snapshot â†’ apply â†’ read-back verify â†’ automatic rollback on any mismatch.
+- **Atomic & reversible.** Snapshot → apply → read-back verify → automatic rollback on any mismatch.
 - **Version-gated patching.** Binary patches apply **only** to the exact supported Muse build (`6.27.0.0`), with SHA-256 `.musebak` sidecar backups kept locally.
 - **Transparent CI builds.** Official binaries are compiled in the open via [GitHub Actions](.github/workflows/build.yml) with `SHA256SUMS.txt` and build provenance attestations.
 
 ---
 
-## ðŸ–¥ï¸ Three Faces, One Engine
+## 🖥️ Three Faces, One Engine
 
 | Mode | Command / Usage | Best for |
 |---|---|---|
@@ -117,7 +117,7 @@ muse-cleaner help             # Full command list
 
 ---
 
-## â“ FAQ
+## ❓ FAQ
 
 <details>
 <summary><b>Does Muse Cleaner send any of my data to your servers?</b></summary>
@@ -163,7 +163,7 @@ Yes! It is open source under **AGPL-3.0**. Distributed derivatives must stay ope
 
 ---
 
-## ðŸ› ï¸ Build from Source
+## 🛠️ Build from Source
 
 **Requirements:** Go 1.23+, [`go-winres`](https://github.com/tc-hib/go-winres) v0.3.3.
 
@@ -175,13 +175,13 @@ GOOS=windows GOARCH=amd64 go vet ./...
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o muse-cleaner-gui.exe ./cmd/muse-cleaner
 ```
 
-> Do not pack binaries with UPX or strip Go build info â€” keeping standard Go metadata avoids unnecessary antivirus false positives.
+> Do not pack binaries with UPX or strip Go build info — keeping standard Go metadata avoids unnecessary antivirus false positives.
 
 ---
 
-## ðŸ¤ Contributing
+## 🤝 Contributing
 
-Pull requests are welcome â€” including AI-assisted code â€” as long as they pass the checklist in [CONTRIBUTING.md](CONTRIBUTING.md):
+Pull requests are welcome — including AI-assisted code — as long as they pass the checklist in [CONTRIBUTING.md](CONTRIBUTING.md):
 
 - `go vet ./...`, builds, and tests are green.
 - Core safety guarantees remain intact (never launch unfenced, never weaken exit guard).
@@ -191,21 +191,21 @@ Changes to the firewall fence, patcher version gates, or launch path additionall
 
 ---
 
-## ðŸ“œ License & Trademarks
+## 📜 License & Trademarks
 
 - **Code:** [AGPL-3.0-only](LICENSE). Use, study, modify, and redistribute freely; derivatives must stay open under `AGPL-3.0`, keep copyright/license notices, and mark changes.
-- **Name & Logo:** The **"Muse Cleaner"** name and **Jolly** doll logo are project trademarks â€” forks must use their own name and logo (see [NOTICE](NOTICE)).
+- **Name & Logo:** The **"Muse Cleaner"** name and **Jolly** doll logo are project trademarks — forks must use their own name and logo (see [NOTICE](NOTICE)).
 
 ---
 
-## ðŸŒ Community & Support
+## 🌐 Community & Support
 
-- â­ **Star this repository** to support the project
-- ðŸŒ **Website:** [dalroot.github.io/muse-cleaner](https://dalroot.github.io/muse-cleaner/)
-- ðŸ“¢ **Telegram:** [t.me/dallrep](https://t.me/dallrep) Â· [t.me/WildlandsGP](https://t.me/WildlandsGP)
-- ð• **X (Twitter):** [x.com/musepersian](https://x.com/musepersian)
-- ðŸ› **Issues & ideas:** [GitHub Issues](https://github.com/dalroot/muse-cleaner/issues)
-- â¤ï¸ **Donations:** [dalroot.github.io/muse-cleaner/#donate](https://dalroot.github.io/muse-cleaner/#donate)
+- ⭐ **Star this repository** to support the project
+- 🌍 **Website:** [dalroot.github.io/muse-cleaner](https://dalroot.github.io/muse-cleaner/)
+- 📢 **Telegram:** [t.me/dallrep](https://t.me/dallrep) · [t.me/WildlandsGP](https://t.me/WildlandsGP)
+- 𝕏 **X (Twitter):** [x.com/musepersian](https://x.com/musepersian)
+- 🐛 **Issues & ideas:** [GitHub Issues](https://github.com/dalroot/muse-cleaner/issues)
+- ❤️ **Donations:** [dalroot.github.io/muse-cleaner/#donate](https://dalroot.github.io/muse-cleaner/#donate)
 
 ---
 
