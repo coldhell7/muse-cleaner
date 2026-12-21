@@ -1566,7 +1566,7 @@ func (g *guiState) jobDoctor() {
 	g.setProgress(1)
 	switch {
 	case skipCount > 0 && failCount == 0:
-		g.setVerdict("Doctor finished — endpoint probes skipped: no local proxy, nothing probed directly. Start v2rayN, then run Doctor again.", 2)
+		g.setVerdict("Doctor finished — endpoint probes skipped: no local proxy, nothing probed directly. Start your VPN/proxy client, then run Doctor again.", 2)
 		g.finishJob(false)
 	case failCount == 0:
 		g.setVerdict("Doctor finished — everything reachable through the proxy.", 1)
@@ -1589,7 +1589,7 @@ func (g *guiState) jobVerify() {
 	}
 	if proxyURL == "" {
 		g.setStep(0, stepFail, "no local proxy")
-		g.setVerdict("Verify failed: no local proxy found. Start v2rayN.", 2)
+		g.setVerdict("Verify failed: no working local proxy found. Start your VPN/proxy client.", 2)
 		g.finishJob(false)
 		return
 	}

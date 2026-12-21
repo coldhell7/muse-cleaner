@@ -44,6 +44,7 @@ type Report struct {
 	WebView2Found   bool
 	WebView2Version string
 	LocalProxies    []proxy.DetectedProxy
+	TUNAdapters     []proxy.TUNAdapter
 	ActiveProxyUsed string
 	DirectProbe     bool
 	ProbeSkipped    string
@@ -85,6 +86,7 @@ func Run(probeEndpoints, allowDirect bool) *Report {
 	}
 	rep.WebView2Found, rep.WebView2Version = proxy.WebView2Version()
 	rep.LocalProxies = proxy.DetectLocalProxies(250 * time.Millisecond)
+	rep.TUNAdapters = proxy.DetectTUNAdapters()
 	// Unified proxy choice: same selection launch/AutoFix use (detected[0]).
 	if len(rep.LocalProxies) > 0 {
 		rep.ActiveProxyUsed = rep.LocalProxies[0].URL()
@@ -316,7 +318,10 @@ func FormatReport(r *Report) string {
 			sb.WriteString(fmt.Sprintf("     - %s (%s)\n", p.URL(), p.Label))
 		}
 	} else {
-		sb.WriteString("[WARN] No common local proxy listeners detected (10808, 2080, 7890, 1080)\n")
+		sb.WriteString("[WARN] No working local proxy detected from any client (env, system proxy, WinHTTP, listeners all probed)\n")
+	}
+	for _, tun := range r.TUNAdapters {
+		sb.WriteString(fmt.Sprintf("[INFO] TUN VPN adapter: %s (MTU %d); route-level capture, no local proxy needed\n", tun.Name, tun.MTU))
 	}
 	if r.ProbeSkipped != "" {
 		sb.WriteString(fmt.Sprintf("[WARN] Endpoint probes skipped: %s\n", r.ProbeSkipped))

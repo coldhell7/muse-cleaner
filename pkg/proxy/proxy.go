@@ -2,7 +2,6 @@ package proxy
 
 import (
 	"fmt"
-	"net"
 	"net/url"
 	"os"
 	"os/exec"
@@ -15,89 +14,19 @@ import (
 	"github.com/dalroot/muse-cleaner/pkg/win32"
 )
 
-// Candidate represents a well-known local proxy listener port.
-type Candidate struct {
-	Port   int
-	Scheme string
-	Label  string
-}
-
-// DetectedProxy describes an active local proxy endpoint.
+// DetectedProxy describes an active local proxy endpoint, from any client.
 type DetectedProxy struct {
-	Host   string
-	Port   int
-	Scheme string
-	Label  string
+	Host    string
+	Port    int
+	Scheme  string
+	Label   string
+	Source  string // environment / Windows system proxy / WinHTTP / listener
+	Process string // owning process for listener-detected proxies
 }
 
 // URL returns the normalized proxy URL (e.g., socks5://127.0.0.1:10808).
 func (p DetectedProxy) URL() string {
 	return fmt.Sprintf("%s://%s:%d", p.Scheme, p.Host, p.Port)
-}
-
-var defaultCandidates = []Candidate{
-	{Port: 10808, Scheme: "socks5", Label: "v2ray / Xray SOCKS5"},
-	{Port: 10809, Scheme: "http", Label: "v2ray / Xray HTTP"},
-	{Port: 2080, Scheme: "socks5", Label: "NekoBox / Hiddify SOCKS5"},
-	{Port: 2081, Scheme: "http", Label: "NekoBox / Hiddify HTTP"},
-	{Port: 7890, Scheme: "http", Label: "Clash / Mihomo Mixed"},
-	{Port: 7891, Scheme: "socks5", Label: "Clash / Mihomo SOCKS5"},
-	{Port: 1080, Scheme: "socks5", Label: "Standard SOCKS5"},
-	{Port: 8080, Scheme: "http", Label: "Standard HTTP Proxy"},
-}
-
-var (
-	detectMu     sync.Mutex
-	detectCache  []DetectedProxy
-	detectCached time.Time
-)
-
-// DetectLocalProxies scans common localhost ports in parallel and returns
-// active listeners in candidate-priority order. Results are cached for 30s.
-func DetectLocalProxies(timeout time.Duration) []DetectedProxy {
-	if timeout <= 0 {
-		timeout = 250 * time.Millisecond
-	}
-	detectMu.Lock()
-	if detectCache != nil && time.Since(detectCached) < 30*time.Second {
-		cached := detectCache
-		detectMu.Unlock()
-		return cached
-	}
-	detectMu.Unlock()
-
-	type result struct {
-		idx int
-		ok  bool
-	}
-	results := make(chan result, len(defaultCandidates))
-	for i, c := range defaultCandidates {
-		go func(idx int, c Candidate) {
-			conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", c.Port), timeout)
-			if err == nil {
-				_ = conn.Close()
-				results <- result{idx, true}
-			} else {
-				results <- result{idx, false}
-			}
-		}(i, c)
-	}
-	hit := make([]bool, len(defaultCandidates))
-	for range defaultCandidates {
-		r := <-results
-		hit[r.idx] = r.ok
-	}
-	var found []DetectedProxy
-	for i, c := range defaultCandidates {
-		if hit[i] {
-			found = append(found, DetectedProxy{Host: "127.0.0.1", Port: c.Port, Scheme: c.Scheme, Label: c.Label})
-		}
-	}
-	detectMu.Lock()
-	detectCache = found
-	detectCached = time.Now()
-	detectMu.Unlock()
-	return found
 }
 
 // SanitizeWebView2Proxy normalizes proxy URLs for Chromium/WebView2
