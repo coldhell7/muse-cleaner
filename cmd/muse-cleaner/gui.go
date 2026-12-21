@@ -15,6 +15,7 @@ import (
 	"github.com/dalroot/muse-cleaner/pkg/envsync"
 	"github.com/dalroot/muse-cleaner/pkg/patcher"
 	"github.com/dalroot/muse-cleaner/pkg/proxy"
+	"github.com/dalroot/muse-cleaner/pkg/report"
 	"github.com/dalroot/muse-cleaner/pkg/win32"
 )
 
@@ -262,7 +263,7 @@ const (
 	dpiPerMonitorV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 
 	clientW     = 520
-	clientH     = 640
+	clientH     = 692
 	minClientW  = 440
 	minClientH  = 584
 	dollTimerID = 1
@@ -894,7 +895,7 @@ type layout struct {
 	verdictY   float32
 	footerY    float32
 	linkY      float32
-	btnRects   [7]gdipRectF
+	btnRects   [8]gdipRectF
 	linkRects  [5]gdipRectF
 }
 
@@ -938,6 +939,7 @@ var buttons = []struct {
 	{"Clean Cache", 4},
 	{"Clean Session", 5},
 	{"Rollback", 6},
+	{"Troubleshoot + Copy Report", 7},
 }
 
 func (g *guiState) layout() layout {
@@ -959,7 +961,7 @@ func (g *guiState) layout() layout {
 	lay.statusY = s(112)
 	lay.primaryY = s(158)
 	lay.gridY = s(218)
-	lay.cardY = s(306)
+	lay.cardY = s(358) // below primary + 3x2 grid + report button
 	// Bottom-anchored: link row, footer sentence, verdict banner, then
 	// the progress card absorbs the remaining height so resizing reflows
 	// cleanly.
@@ -981,7 +983,7 @@ func (g *guiState) layout() layout {
 	if lay.rowH > s(30) {
 		lay.rowH = s(30)
 	}
-	// Buttons: primary full width; grid 3x2.
+	// Buttons: primary full width; grid 3x2; report full width below.
 	lay.btnRects[0] = gdipRectF{pad, lay.primaryY, w - 2*pad, s(50)}
 	gw := (w - 2*pad - 2*s(8)) / 3
 	for i := 0; i < 6; i++ {
@@ -989,6 +991,7 @@ func (g *guiState) layout() layout {
 		row := float32(i / 3)
 		lay.btnRects[i+1] = gdipRectF{pad + col*(gw+s(8)), lay.gridY + row*s(46), gw, s(38)}
 	}
+	lay.btnRects[7] = gdipRectF{pad, lay.gridY + 2*s(46), w - 2*pad, s(38)}
 	return lay
 }
 
@@ -1470,6 +1473,8 @@ func (g *guiState) activate(idx int) {
 			g.jobClean(true)
 		case 6:
 			g.jobRollback()
+		case 7:
+			g.jobReport()
 		}
 	}()
 }
@@ -1771,4 +1776,29 @@ func (g *guiState) jobRollback() {
 		g.setVerdict("Rolled back — everything is exactly as before.", 1)
 		g.finishJob(true)
 	}
+}
+
+// jobReport is the one-click troubleshooting button: full diagnostics,
+// plain-language findings in the verdict, and the sanitized report copied
+// to the clipboard and saved to a file the user can open/share.
+func (g *guiState) jobReport() {
+	text, findings := buildSupportReport()
+	copied := report.CopyToClipboard(text) == nil
+	path, saveErr := report.Save(text)
+	verdict := "Troubleshoot: " + findings[0]
+	if copied {
+		verdict += " Sanitized report copied to clipboard"
+	}
+	if saveErr == nil {
+		verdict += " and saved to " + path + "."
+		_ = report.OpenFile(path)
+	} else {
+		verdict += "."
+	}
+	kind := 1
+	if len(findings) > 1 || findings[0][:2] != "No" {
+		kind = 2
+	}
+	g.setVerdict(verdict, kind)
+	g.finishJob(kind == 1)
 }

@@ -56,6 +56,8 @@ func runCLI(cmd string, args []string) int {
 		rep := doctor.Run(*probe, *allowDirect)
 		fmt.Print(doctor.FormatReport(rep))
 		return 0
+	case "report", "troubleshoot":
+		return runReportCommand(args)
 	case "autofix":
 		verdict, err := runAutoFix(cliProgress)
 		fmt.Println("\n=== AutoFix verdict ===")
