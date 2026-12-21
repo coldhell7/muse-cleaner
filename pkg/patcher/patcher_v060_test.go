@@ -1,6 +1,9 @@
 package patcher
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
 func TestV060PatchDefinitionsValid(t *testing.T) {
 	if len(DefaultAuthPatches) != 14 {
@@ -41,5 +44,33 @@ func TestV060BytesMatchAt(t *testing.T) {
 	}
 	if bytesMatchAt(buf, ilStart, ilLen, 3, []byte{0x16, 0x2d, 0x07}) {
 		t.Fatal("expected mismatched bytes to fail")
+	}
+}
+
+func TestV065MaskedMatchAndSupportedVersions(t *testing.T) {
+	if !IsSupportedVersion("6.27.0.0") || !IsSupportedVersion("6.36.100.0") {
+		t.Fatal("expected both 6.27.0.0 and 6.36.100.0 to be supported")
+	}
+	if IsSupportedVersion("9.99.0.0") {
+		t.Fatal("unexpected support for unknown version")
+	}
+
+	// Wildcard byte at index 2 (shifted metadata token)
+	buf := []byte{0x02, 0x7b, 0x2a, 0x0f, 0x00, 0x04, 0x2a}
+	expected := []byte{0x02, 0x7b, 0x24, 0x0f, 0x00, 0x04, 0x2a}
+	mask := []byte{0xff, 0xff, 0x00, 0xff, 0xff, 0xff, 0xff}
+	if !bytesMatchMaskedAt(buf, 0, len(buf), 0, expected, mask) {
+		t.Fatal("expected masked match to succeed with shifted token byte")
+	}
+
+	dir636 := `C:\anti\muse-cleaner\work\unpacked-6.36.100.0`
+	if _, err := os.Stat(dir636); err == nil {
+		rep, err := PatchUnpackedDirWithOptions(dir636, PatchOptions{DryRun: true})
+		if err != nil {
+			t.Fatalf("dry-run patch on 6.36.100.0 failed: %v", err)
+		}
+		if rep.MethodsCount != 22 {
+			t.Fatalf("expected 22 matched methods (16 gate + 6 telemetry) in 6.36.100.0, got %d", rep.MethodsCount)
+		}
 	}
 }
