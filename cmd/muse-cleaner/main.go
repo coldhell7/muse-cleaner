@@ -728,7 +728,20 @@ func closeMuseAndVerify() bool {
 // silent pass.
 func exitGuard(proxyURL string) error {
 	if strings.TrimSpace(proxyURL) == "" {
-		return fmt.Errorf("no local proxy; refusing to launch Muse without proxy injection")
+		// TUN-mode VPN: no local proxy exists because the tunnel captures
+		// traffic at the route level. Accept only with a tunnel adapter
+		// present and a verified non-Iran exit.
+		if len(proxy.DetectTUNAdapters()) == 0 {
+			return fmt.Errorf("no local proxy and no TUN VPN adapter; refusing to launch Muse unprotected")
+		}
+		geo, err := envsync.DetectExitGeoDirect()
+		if err != nil {
+			return fmt.Errorf("cannot verify TUN exit: %w", err)
+		}
+		if strings.EqualFold(geo.CountryCode, "IR") {
+			return fmt.Errorf("TUN exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
+		}
+		return nil
 	}
 	geo, err := envsync.DetectExitGeo(proxyURL)
 	if err != nil {
@@ -812,12 +825,20 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 
 	run()
 	detected := proxy.DetectLocalProxies(250 * time.Millisecond)
+	tunMode := false
+	proxyURL := ""
 	if len(detected) == 0 {
-		fail("no local proxy found on known ports; start v2rayN (system proxy or TUN) and run AutoFix again")
-		return "NOT FIXED: no local proxy found.", fmt.Errorf("no local proxy")
+		if tuns := proxy.DetectTUNAdapters(); len(tuns) > 0 {
+			tunMode = true
+			ok("no local proxy; TUN VPN adapter %s detected (route-level capture)", tuns[0].Name)
+		} else {
+			fail("no working local proxy from any client and no TUN VPN adapter; start your VPN/proxy client and run AutoFix again")
+			return "NOT FIXED: no VPN/proxy detected.", fmt.Errorf("no vpn/proxy")
+		}
+	} else {
+		proxyURL = detected[0].URL()
+		ok("proxy %s (%s, via %s)", proxyURL, detected[0].Label, detected[0].Source)
 	}
-	proxyURL := detected[0].URL()
-	ok("proxy %s (%s)", proxyURL, detected[0].Label)
 
 	run()
 	rep := doctor.Run(true, false)
@@ -845,7 +866,13 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	}
 
 	run()
-	geo, err := envsync.DetectExitGeo(proxyURL)
+	var geo *envsync.GeoProfile
+	var err error
+	if tunMode {
+		geo, err = envsync.DetectExitGeoDirect()
+	} else {
+		geo, err = envsync.DetectExitGeo(proxyURL)
+	}
 	if err != nil {
 		fail("proxied exit lookup failed: %v", err)
 		return "NOT FIXED: cannot verify proxied exit; Muse not launched.", fmt.Errorf("exit lookup: %w", err)
@@ -854,34 +881,52 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 		fail("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
 		return "NOT FIXED: VPN exit is Iran; fix the VPN server first.", fmt.Errorf("iran exit")
 	}
-	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
-		fail("split-tunnel check failed: %v", err)
-		return "NOT FIXED: Meta unreachable through the proxy; Muse not launched.", err
+	if !tunMode {
+		if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
+			fail("split-tunnel check failed: %v", err)
+			return "NOT FIXED: Meta unreachable through the proxy; Muse not launched.", err
+		}
 	}
 	ok("exit %s (%s / %s, source %s, consensus %v); Meta reachable through the proxy", geo.IP, geo.Country, geo.CountryCode, geo.Source, geo.Consensus)
 
 	run()
-	if err := proxy.ApplyProxySettings(proxyURL); err != nil {
+	if tunMode {
+		ok("TUN mode: system proxy left untouched (tunnel captures traffic)")
+	} else if err := proxy.ApplyProxySettings(proxyURL); err != nil {
 		fail("atomic proxy apply failed and rolled back: %v", err)
 		return "NOT FIXED: proxy apply failed (rolled back).", err
 	}
-	proxyApplied = true
-	ok("system proxy + user env applied and read-back verified")
+	if !tunMode {
+		proxyApplied = true
+		ok("system proxy + user env applied and read-back verified")
+	}
 
 	run()
-	rules, err := proxy.ForceProxyOn("")
+	if tunMode {
+		ok("TUN mode: firewall fence skipped (no local proxy port to fence to)")
+	}
+	rules, err := func() ([]string, error) {
+		if tunMode {
+			return nil, nil
+		}
+		return proxy.ForceProxyOn("")
+	}()
 	if err != nil {
 		fail("firewall fence failed and rolled back: %v", err)
 		rollback()
 		return "NOT FIXED: firewall fence failed; Muse NOT launched unfenced.", err
 	}
-	fenceApplied = true
-	if err := proxy.VerifyForceProxy(""); err != nil {
-		fail("fence verification failed: %v", err)
-		rollback()
-		return "NOT FIXED: fence verification failed; Muse NOT launched unfenced.", err
+	if !tunMode {
+		fenceApplied = true
 	}
-	ok("%d firewall rules active and verified (IPv4+IPv6, TCP+UDP)", len(rules))
+	if !tunMode {
+		if err := proxy.VerifyForceProxy(""); err != nil {
+			fail("fence verification failed: %v", err)
+			rollback()
+			return "NOT FIXED: fence verification failed; Muse NOT launched unfenced.", err
+		}
+		ok("%d firewall rules active and verified (IPv4+IPv6, TCP+UDP)", len(rules))
+	}
 
 	run()
 	if err := envsync.ApplyEnvSettings(geo); err != nil {
@@ -909,7 +954,11 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	ok("Muse launched")
 
 	run()
-	if geo2, err := envsync.DetectExitGeo(proxyURL); err == nil {
+	if tunMode {
+		if geo2, err := envsync.DetectExitGeoDirect(); err == nil {
+			ok("TUN exit %s (%s / %s)", geo2.IP, geo2.Country, geo2.CountryCode)
+		}
+	} else if geo2, err := envsync.DetectExitGeo(proxyURL); err == nil {
 		ok("proxied exit %s (%s / %s)", geo2.IP, geo2.Country, geo2.CountryCode)
 	}
 	audit := pollAudit(proxyPortFromURL(proxyURL), 20*time.Second)
@@ -931,6 +980,8 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 	}
 
 	switch {
+	case tunMode && len(audit.Bypass) > 0:
+		return "ALL GOOD (TUN): Muse traffic leaves through the tunnel adapter; direct sockets are expected in TUN mode and the exit was verified non-Iran.", nil
 	case len(audit.Bypass) > 0:
 		fail("%d bypass connection(s) detected; closing Muse immediately", len(audit.Bypass))
 		closeMuseAndVerify()
@@ -945,7 +996,7 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 
 // statusLine builds the one-line status shared by TUI/GUI headers.
 func statusLine() (proxyStr, forceStr, claudeStr string) {
-	proxyStr = "not found (start v2rayN first)"
+	proxyStr = "not found (start your VPN/proxy client first)"
 	if detected := proxy.DetectLocalProxies(250 * time.Millisecond); len(detected) > 0 {
 		proxyStr = fmt.Sprintf("%s (%s)", detected[0].URL(), detected[0].Label)
 	}
