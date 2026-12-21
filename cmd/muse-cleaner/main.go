@@ -15,7 +15,7 @@ import (
 	"github.com/dalroot/muse-cleaner/pkg/proxy"
 )
 
-const Version = "0.6.4"
+const Version = "0.7.0"
 
 func main() {
 	if len(os.Args) > 1 {
