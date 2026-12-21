@@ -18,7 +18,7 @@
 </p>
 
 <p dir="ltr">
-  <a href="https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe"><img src="https://img.shields.io/badge/Download_for_Windows_x64-ff6f61?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows x64"></a>
+  <a href="https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.7.0-gui.exe"><img src="https://img.shields.io/badge/Download_for_Windows_x64-ff6f61?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows x64"></a>
   <a href="https://github.com/dalroot/muse-cleaner/releases"><img src="https://img.shields.io/badge/All_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="All Releases"></a>
 </p>
 
@@ -45,7 +45,7 @@
 
 | فایل | لینک |
 |---|---|
-| <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.6.4-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.6.4-gui.exe) *(پیشنهادی، پرتابل)* |
+| <img src="https://img.shields.io/badge/-Windows%20x64%20GUI-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows"> | [muse-cleaner-v0.7.0-gui.exe](https://github.com/dalroot/muse-cleaner/releases/latest/download/muse-cleaner-v0.7.0-gui.exe) *(پیشنهادی، پرتابل)* |
 | 📦 همهٔ نسخه‌ها | [github.com/dalroot/muse-cleaner/releases](https://github.com/dalroot/muse-cleaner/releases) |
 | 🔐 تأیید اصالت | فایل `SHA256SUMS.txt` + گواهی ساخت GitHub Actions |
 
@@ -93,7 +93,7 @@
 - **لینک‌های فوتر فقط مرورگر را باز می‌کنند.**
 - **بدون وابستگی خارجی:** نوشته‌شده با Go خالص و APIهای استاندارد ویندوز.
 - **تغییرات اتمیک و قابل بازگشت:** Snapshot ← Apply ← Verify ← Rollback.
-- **پچ نسخه-محور:** پچ فقط روی نسخهٔ دقیق `6.27.0.0` همراه با بکاپ SHA-256 (`.musebak`).
+- **پچ نسخه-محور:** پچ فقط روی نسخه‌های دقیق پشتیبانی‌شده (`6.27.0.0` و `6.36.100.0`؛ در v0.7.0 روی ۶۳ متد) همراه با بکاپ SHA-256 (`.musebak`).
 
 ---
 
