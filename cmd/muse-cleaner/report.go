@@ -38,6 +38,9 @@ func buildSupportReport() (string, []string) {
 			findings = append(findings, fmt.Sprintf("Endpoint %s failing (%s %s): VPN exit may be blocked or split-tunneled.", ep.URL, ep.Class, ep.Error))
 		}
 	}
+	if !rep.WERFenceActive {
+		findings = append(findings, "WER fence is OFF: Windows Error Reporting could upload Muse crash dumps directly, outside the proxy. Enable it with `proxy wer on`.")
+	}
 	if rep.ProbeSkipped != "" {
 		findings = append(findings, "No working local proxy and no TUN exit verified: start your VPN/proxy client (any client) and run AutoFix.")
 	}
