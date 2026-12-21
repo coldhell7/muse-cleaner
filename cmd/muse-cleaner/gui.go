@@ -600,6 +600,7 @@ func defaultSteps() []stepRow {
 // shortStepLabel trims AutoFix step labels for the compact card.
 func shortStepLabel(l string) string {
 	repl := map[string]string{
+		"Step 0: close Muse and verify exit":                         "Close Muse (Step 0)",
 		"Doctor: Muse package and endpoints":                         "Doctor: package and endpoints",
 		"Exit guard: proxied exit must not be Iran":                  "Exit guard: not Iran",
 		"Apply system proxy and user environment (atomic)":           "Apply proxy settings (atomic)",
