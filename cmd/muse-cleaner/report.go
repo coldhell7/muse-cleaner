@@ -38,6 +38,9 @@ func buildSupportReport() (string, []string) {
 			findings = append(findings, fmt.Sprintf("Endpoint %s failing (%s %s): VPN exit may be blocked or split-tunneled.", ep.URL, ep.Class, ep.Error))
 		}
 	}
+	if !rep.WERFenceActive {
+		findings = append(findings, "WER fence is OFF: Windows Error Reporting could upload Muse crash dumps directly, outside the proxy. Enable it with `proxy wer on`.")
+	}
 	if rep.ProbeSkipped != "" {
 		findings = append(findings, "No working local proxy and no TUN exit verified: start your VPN/proxy client (any client) and run AutoFix.")
 	}
@@ -49,7 +52,7 @@ func buildSupportReport() (string, []string) {
 	if len(detected) > 0 {
 		proxyURL = detected[0].URL()
 		for _, p := range detected {
-			fmt.Fprintf(&b, "proxy: %s (%s, via %s)\n", p.URL(), p.Label, p.Source)
+			fmt.Fprintf(&b, "proxy: %s (%s)\n", p.URL(), p.Label)
 		}
 	} else {
 		b.WriteString("proxy: none detected (env, system proxy, WinHTTP and all loopback listeners probed)\n")
@@ -78,8 +81,8 @@ func buildSupportReport() (string, []string) {
 	} else {
 		fmt.Fprintf(&b, "exit: %s (%s / %s, source %s, consensus %v)\n", geo.IP, geo.Country, geo.CountryCode, geo.Source, geo.Consensus)
 		fmt.Fprintf(&b, "env target: timezone %s, locale %s, GeoID %d\n", geo.WindowsTimezone, geo.Locale, geo.GeoID)
-		if strings.EqualFold(geo.CountryCode, "IR") {
-			findings = append(findings, "VPN exit geolocates to Iran: change the VPN server/country, then run AutoFix.")
+		if !envsync.IsLaunchedMarket(geo.CountryCode) {
+			findings = append(findings, fmt.Sprintf("VPN exit country %s is not a launched Muse market (allowlist %s): change the VPN server country, then run AutoFix.", geo.CountryCode, envsync.AllowlistDate))
 		}
 		if proxyURL != "" {
 			if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {

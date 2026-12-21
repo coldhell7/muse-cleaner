@@ -17,28 +17,29 @@ var (
 	shell32  = syscall.NewLazyDLL("shell32.dll")
 	version  = syscall.NewLazyDLL("version.dll")
 
-	procRegOpenKeyExW      = advapi32.NewProc("RegOpenKeyExW")
-	procRegCreateKeyExW    = advapi32.NewProc("RegCreateKeyExW")
-	procRegQueryValueExW   = advapi32.NewProc("RegQueryValueExW")
-	procRegSetValueExW     = advapi32.NewProc("RegSetValueExW")
-	procRegDeleteValueW    = advapi32.NewProc("RegDeleteValueW")
-	procRegEnumKeyExW      = advapi32.NewProc("RegEnumKeyExW")
-	procRegCloseKey        = advapi32.NewProc("RegCloseKey")
+	procRegOpenKeyExW         = advapi32.NewProc("RegOpenKeyExW")
+	procRegCreateKeyExW       = advapi32.NewProc("RegCreateKeyExW")
+	procRegQueryValueExW      = advapi32.NewProc("RegQueryValueExW")
+	procRegSetValueExW        = advapi32.NewProc("RegSetValueExW")
+	procRegDeleteValueW       = advapi32.NewProc("RegDeleteValueW")
+	procRegEnumKeyExW         = advapi32.NewProc("RegEnumKeyExW")
+	procRegCloseKey           = advapi32.NewProc("RegCloseKey")
 	procOpenProcessToken      = advapi32.NewProc("OpenProcessToken")
 	procGetTokenInfo          = advapi32.NewProc("GetTokenInformation")
 	procLookupPrivilegeValueW = advapi32.NewProc("LookupPrivilegeValueW")
 	procAdjustTokenPrivileges = advapi32.NewProc("AdjustTokenPrivileges")
-	procSendMessageTimeout = user32.NewProc("SendMessageTimeoutW")
-	procShellExecuteExW    = shell32.NewProc("ShellExecuteExW")
-	procWaitForSingle      = kernel32.NewProc("WaitForSingleObject")
-	procCloseHandle        = kernel32.NewProc("CloseHandle")
-	procGetCurrentProcess  = kernel32.NewProc("GetCurrentProcess")
-	procSetTimeZoneInfo    = kernel32.NewProc("SetTimeZoneInformation")
-	procGetTimeZoneInfo    = kernel32.NewProc("GetTimeZoneInformation")
-	procSetUserGeoID       = kernel32.NewProc("SetUserGeoID")
-	procGetFileVerInfoSize = version.NewProc("GetFileVersionInfoSizeW")
-	procGetFileVerInfo     = version.NewProc("GetFileVersionInfoW")
-	procVerQueryValue      = version.NewProc("VerQueryValueW")
+	procSendMessageTimeout    = user32.NewProc("SendMessageTimeoutW")
+	procShellExecuteExW       = shell32.NewProc("ShellExecuteExW")
+	procWaitForSingle         = kernel32.NewProc("WaitForSingleObject")
+	procCloseHandle           = kernel32.NewProc("CloseHandle")
+	procGetCurrentProcess     = kernel32.NewProc("GetCurrentProcess")
+	procSetTimeZoneInfo       = kernel32.NewProc("SetTimeZoneInformation")
+	procGetTimeZoneInfo       = kernel32.NewProc("GetTimeZoneInformation")
+	procSetUserGeoID          = kernel32.NewProc("SetUserGeoID")
+	procGetLocaleInfoEx       = kernel32.NewProc("GetLocaleInfoEx")
+	procGetFileVerInfoSize    = version.NewProc("GetFileVersionInfoSizeW")
+	procGetFileVerInfo        = version.NewProc("GetFileVersionInfoW")
+	procVerQueryValue         = version.NewProc("VerQueryValueW")
 )
 
 const (
@@ -52,8 +53,8 @@ const (
 	regSZ    = 1
 	regDWORD = 4
 
-	errorSuccess   = 0
-	errorMoreData  = 234
+	errorSuccess     = 0
+	errorMoreData    = 234
 	errorNoMoreItems = 259
 )
 
@@ -464,4 +465,32 @@ func FileVersion(path string) (string, error) {
 	ffi := (*[13]uint32)(ptr)
 	ms, ls := ffi[2], ffi[3] // FileVersionMS, FileVersionLS
 	return fmt.Sprintf("%d.%d.%d.%d", ms>>16, ms&0xFFFF, ls>>16, ls&0xFFFF), nil
+}
+
+// GeoIDForLocale resolves the Windows GEOID for a BCP-47 locale via
+// GetLocaleInfoEx(LOCALE_IGEOID). Returns 0 on failure.
+func GeoIDForLocale(locale string) int {
+	const localeIGeoID = 0x0000005B
+	name, err := syscall.UTF16PtrFromString(locale)
+	if err != nil {
+		return 0
+	}
+	var buf [16]uint16
+	r, _, _ := procGetLocaleInfoEx.Call(
+		uintptr(unsafe.Pointer(name)), localeIGeoID,
+		uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if r == 0 {
+		return 0
+	}
+	id := 0
+	for _, c := range buf {
+		if c == 0 {
+			break
+		}
+		if c < '0' || c > '9' {
+			return 0
+		}
+		id = id*10 + int(c-'0')
+	}
+	return id
 }

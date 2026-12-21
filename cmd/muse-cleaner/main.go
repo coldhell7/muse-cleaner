@@ -56,6 +56,8 @@ func runCLI(cmd string, args []string) int {
 		rep := doctor.Run(*probe, *allowDirect)
 		fmt.Print(doctor.FormatReport(rep))
 		return 0
+	case "watch":
+		return runWatchCommand(args)
 	case "report", "troubleshoot":
 		return runReportCommand(args)
 	case "autofix":
@@ -131,7 +133,7 @@ func runCLI(cmd string, args []string) int {
 				fmt.Fprintf(os.Stderr, "launch refused: %v\n", err)
 				return 1
 			}
-			fmt.Println("[OK] Exit guard: proxied exit verified, not Iran.")
+			fmt.Println("[OK] Exit guard: proxied exit verified in a launched market.")
 		}
 		if *syncEnv && proxyURL != "" {
 			if code := runEnvSync(proxyURL, *dryRun); code != 0 {
@@ -659,7 +661,7 @@ var autoFixSteps = []string{
 	"Step 0: close Muse and verify exit",
 	"Detect local proxy",
 	"Doctor: Muse package and endpoints",
-	"Exit guard: proxied exit must not be Iran",
+	"Exit guard: launched-market exit",
 	"Apply system proxy and user environment (atomic)",
 	"Firewall fence: Muse may only use the local proxy (atomic)",
 	"Sync timezone, locale and GeoID to the proxy exit (atomic)",
@@ -682,7 +684,7 @@ func cliProgress(ev stepEvent) {
 
 // runAutoFix performs the whole repair sequence atomically: any failed
 // apply rolls itself back, and Muse is never launched unfenced or behind
-// an Iran exit. progress receives step events (may be nil).
+// an unlaunched-market exit. progress receives step events (may be nil).
 // runLogPath is the per-user log file carrying full, untruncated step
 // results (the GUI cards truncate long error text).
 func runLogPath() string {
@@ -726,13 +728,13 @@ func closeMuseAndVerify() bool {
 }
 
 // exitGuard refuses to launch Muse unless the proxied exit is verified and
-// is not Iran. An empty proxy or a failed lookup is a refusal, never a
+// is a launched market. An empty proxy or a failed lookup is a refusal, never a
 // silent pass.
 func exitGuard(proxyURL string) error {
 	if strings.TrimSpace(proxyURL) == "" {
 		// TUN-mode VPN: no local proxy exists because the tunnel captures
 		// traffic at the route level. Accept only with a tunnel adapter
-		// present and a verified non-Iran exit.
+		// present and a verified launched-market exit.
 		if len(proxy.DetectTUNAdapters()) == 0 {
 			return fmt.Errorf("no local proxy and no TUN VPN adapter; refusing to launch Muse unprotected")
 		}
@@ -740,8 +742,8 @@ func exitGuard(proxyURL string) error {
 		if err != nil {
 			return fmt.Errorf("cannot verify TUN exit: %w", err)
 		}
-		if strings.EqualFold(geo.CountryCode, "IR") {
-			return fmt.Errorf("TUN exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
+		if !envsync.IsLaunchedMarket(geo.CountryCode) {
+			return fmt.Errorf("TUN exit country %s is not a launched Muse market (allowlist %s); refusing to launch Muse behind it", geo.CountryCode, envsync.AllowlistDate)
 		}
 		return nil
 	}
@@ -749,8 +751,8 @@ func exitGuard(proxyURL string) error {
 	if err != nil {
 		return fmt.Errorf("cannot verify proxied exit: %w", err)
 	}
-	if strings.EqualFold(geo.CountryCode, "IR") {
-		return fmt.Errorf("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
+	if !envsync.IsLaunchedMarket(geo.CountryCode) {
+		return fmt.Errorf("proxied exit country %s is not a launched Muse market (allowlist %s); refusing to launch Muse behind it", geo.CountryCode, envsync.AllowlistDate)
 	}
 	if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
 		return err
@@ -879,9 +881,9 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 		fail("proxied exit lookup failed: %v", err)
 		return "NOT FIXED: cannot verify proxied exit; Muse not launched.", fmt.Errorf("exit lookup: %w", err)
 	}
-	if strings.EqualFold(geo.CountryCode, "IR") {
-		fail("proxied exit geolocates to Iran (%s); refusing to launch Muse behind it", geo.IP)
-		return "NOT FIXED: VPN exit is Iran; fix the VPN server first.", fmt.Errorf("iran exit")
+	if !envsync.IsLaunchedMarket(geo.CountryCode) {
+		fail("exit country %s is not a launched Muse market (allowlist %s); refusing to launch Muse behind it", geo.CountryCode, envsync.AllowlistDate)
+		return "NOT FIXED: VPN exit is not a launched Muse market; change the VPN server country first.", fmt.Errorf("unlaunched exit %s", geo.CountryCode)
 	}
 	if !tunMode {
 		if err := envsync.ProbeMetaThroughProxy(proxyURL); err != nil {
@@ -983,7 +985,7 @@ func runAutoFix(progress func(stepEvent)) (string, error) {
 
 	switch {
 	case tunMode && len(audit.Bypass) > 0:
-		return "ALL GOOD (TUN): Muse traffic leaves through the tunnel adapter; direct sockets are expected in TUN mode and the exit was verified non-Iran.", nil
+		return "ALL GOOD (TUN): Muse traffic leaves through the tunnel adapter; direct sockets are expected in TUN mode and the exit was verified in a launched market.", nil
 	case len(audit.Bypass) > 0:
 		fail("%d bypass connection(s) detected; closing Muse immediately", len(audit.Bypass))
 		closeMuseAndVerify()

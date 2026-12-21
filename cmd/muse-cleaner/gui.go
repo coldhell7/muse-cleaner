@@ -367,21 +367,21 @@ type guiState struct {
 	dollTick int // milestone countdown in timer ticks
 
 	// UI-thread only below.
-	scale      float32
-	hover      int
-	pressed    int
-	linkHover  int
+	scale       float32
+	hover       int
+	pressed     int
+	linkHover   int
 	pressedLink int
-	focus      int
-	tracking   bool
-	frame      int
-	dollReady  bool
-	gdipToken  uintptr
-	memDC      uintptr
-	memBmp     uintptr
-	memW, memH int32
-	fonts      map[string]uintptr
-	fontFamily uintptr
+	focus       int
+	tracking    bool
+	frame       int
+	dollReady   bool
+	gdipToken   uintptr
+	memDC       uintptr
+	memBmp      uintptr
+	memW, memH  int32
+	fonts       map[string]uintptr
+	fontFamily  uintptr
 }
 
 var gui guiState
@@ -471,7 +471,7 @@ func refreshStatusAsync() {
 		if proxyURL != "" {
 			if geo, err := envsync.DetectExitGeo(proxyURL); err == nil {
 				sd.exitText = fmt.Sprintf("%s · %s", geo.CountryCode, geo.IP)
-				sd.exitOK = !strings.EqualFold(geo.CountryCode, "IR")
+				sd.exitOK = envsync.IsLaunchedMarket(geo.CountryCode)
 			}
 		}
 		gui.mu.Lock()
@@ -603,7 +603,7 @@ func shortStepLabel(l string) string {
 	repl := map[string]string{
 		"Step 0: close Muse and verify exit":                         "Close Muse (Step 0)",
 		"Doctor: Muse package and endpoints":                         "Doctor: package and endpoints",
-		"Exit guard: proxied exit must not be Iran":                  "Exit guard: not Iran",
+		"Exit guard: launched-market exit":                           "Exit guard: launched market",
 		"Apply system proxy and user environment (atomic)":           "Apply proxy settings (atomic)",
 		"Firewall fence: Muse may only use the local proxy (atomic)": "Firewall fence (atomic)",
 		"Sync timezone, locale and GeoID to the proxy exit (atomic)": "Sync timezone and locale",
@@ -1605,9 +1605,9 @@ func (g *guiState) jobVerify() {
 		g.finishJob(false)
 		return
 	}
-	if strings.EqualFold(geo.CountryCode, "IR") {
-		g.setStep(0, stepFail, "Iran · "+geo.IP)
-		g.setVerdict("Verify failed: proxy exit geolocates to Iran.", 2)
+	if !envsync.IsLaunchedMarket(geo.CountryCode) {
+		g.setStep(0, stepFail, geo.CountryCode+" · "+geo.IP)
+		g.setVerdict("Verify failed: proxy exit is not a launched Muse market.", 2)
 		g.finishJob(false)
 		return
 	}

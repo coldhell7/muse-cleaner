@@ -9,6 +9,7 @@ package report
 
 import (
 	"fmt"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,11 +40,6 @@ func Redact(text string) string {
 		text = strings.ReplaceAll(text, home, `%USERPROFILE%`)
 		text = strings.ReplaceAll(text, strings.ReplaceAll(home, `\`, `/`), `%USERPROFILE%`)
 	}
-	for _, env := range []string{"USERNAME", "COMPUTERNAME", "USERDOMAIN"} {
-		if v := os.Getenv(env); len(v) >= 3 {
-			text = strings.ReplaceAll(text, v, "<"+strings.ToLower(env)+">")
-		}
-	}
 	text = reWinPath.ReplaceAllStringFunc(text, func(p string) string {
 		// Keep the tail (file/dir names are the debug signal), drop the
 		// drive + user-specific head.
@@ -53,6 +49,14 @@ func Redact(text string) string {
 		}
 		return p
 	})
+	for _, env := range []string{"USERNAME", "COMPUTERNAME", "USERDOMAIN"} {
+		if v := os.Getenv(env); len(v) >= 3 {
+			// Whole-word only: a short username like "ano" must not
+			// mangle ordinary words ("another" -> "<username>ther").
+			re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(v) + `\b`)
+			text = re.ReplaceAllString(text, "<"+strings.ToLower(env)+">")
+		}
+	}
 	text = reEmail.ReplaceAllString(text, "<email>")
 	text = reMAC.ReplaceAllString(text, "<mac>")
 	text = reUUID.ReplaceAllString(text, "<uuid>")
@@ -65,7 +69,13 @@ func Redact(text string) string {
 		return m[1] + "." + m[2] + ".x.x"
 	})
 	text = reIPv6.ReplaceAllStringFunc(text, func(ip string) string {
-		if ip == "::1" || strings.HasPrefix(strings.ToLower(ip), "fe80") {
+		// The regex also matches HH:MM:SS timestamps; only redact real
+		// IPv6 addresses.
+		addr, err := netip.ParseAddr(ip)
+		if err != nil || !addr.Is6() {
+			return ip
+		}
+		if addr.IsLoopback() || addr.IsLinkLocalUnicast() {
 			return ip
 		}
 		return "<ipv6>"

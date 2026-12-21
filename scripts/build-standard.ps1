@@ -10,8 +10,8 @@
 #>
 param(
     [string]$Version = "0.6.4",
-    [string]$GoExe = "C:\anti\go\bin\go.exe",
-    [string]$GoWinres = "C:\Users\ano\go\bin\go-winres.exe",
+    [string]$GoExe = "go",
+    [string]$GoWinres = "go-winres",
     [string]$OutDir = ".",
     [string]$CertThumbprint = "",
     [string]$PfxPath = "",
@@ -23,19 +23,21 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
-if (-not (Test-Path $GoExe)) {
-    throw "Go compiler not found at: $GoExe"
+if (-not (Get-Command $GoExe -ErrorAction SilentlyContinue)) {
+    throw "Go compiler not found: $GoExe (install Go 1.24+ or pass -GoExe)"
 }
-if (-not (Test-Path $GoWinres)) {
-    throw "go-winres not found at: $GoWinres (run: go install github.com/tc-hib/go-winres@latest)"
+if (-not (Get-Command $GoWinres -ErrorAction SilentlyContinue)) {
+    throw "go-winres not found: $GoWinres (run: go install github.com/tc-hib/go-winres@latest)"
+}
+function Invoke-Native($Exe, [string[]]$NativeArgs) {
+    & $Exe @NativeArgs
+    if ($LASTEXITCODE -ne 0) { throw "$Exe $($NativeArgs -join ' ') failed with exit code $LASTEXITCODE" }
 }
 
 # 0. Decode binary assets stored base64 in the repo (doll frames + icon)
 if (-not (Test-Path ".\cmd\muse-cleaner\assets")) {
-    Write-Host "[0/4] Decoding doll assets from assets.b64..." -ForegroundColor Cyan
-    $b64 = Get-Content ".\cmd\muse-cleaner\assets.b64" -Raw
-    [IO.File]::WriteAllBytes("$env:TEMP\muse-cleaner-assets.zip", [Convert]::FromBase64String($b64))
-    Expand-Archive -Force "$env:TEMP\muse-cleaner-assets.zip" ".\cmd\muse-cleaner"
+    Write-Host "[0/4] Unpacking doll assets from assets.zip..." -ForegroundColor Cyan
+    Expand-Archive -Force ".\cmd\muse-cleaner\assets.zip" ".\cmd\muse-cleaner"
 }
 if (-not (Test-Path ".\winres\icon-256.png")) {
     Write-Host "[0/4] Decoding icon from icon-256.png.b64..." -ForegroundColor Cyan
@@ -46,7 +48,7 @@ Write-Host "[1/4] Assets ready." -ForegroundColor DarkGray
 
 # 2. Generate .syso resource (Manifest + VERSIONINFO + Icon)
 Write-Host "[2/4] Generating cmd\muse-cleaner\rsrc_windows_amd64.syso..." -ForegroundColor Cyan
-& $GoWinres make --arch amd64 --in .\winres\winres.json --out .\cmd\muse-cleaner\rsrc
+Invoke-Native $GoWinres @("make","--arch","amd64","--in",".\winres\winres.json","--out",".\cmd\muse-cleaner\rsrc")
 
 # 3. Build GUI and CLI binaries
 $env:GOOS = "windows"
@@ -55,10 +57,10 @@ $guiOut = Join-Path $OutDir "muse-cleaner-v$Version-gui.exe"
 $cliOut = Join-Path $OutDir "muse-cleaner-v$Version-cli.exe"
 
 Write-Host "[3/4] Building GUI binary -> $guiOut" -ForegroundColor Cyan
-& $GoExe build -trimpath -ldflags="-s -w -H windowsgui" -o $guiOut .\cmd\muse-cleaner
+Invoke-Native $GoExe @("build","-trimpath","-ldflags=-s -w -H windowsgui","-o",$guiOut,".\cmd\muse-cleaner")
 
 Write-Host "[3/4] Building CLI binary -> $cliOut" -ForegroundColor Cyan
-& $GoExe build -trimpath -ldflags="-s -w" -o $cliOut .\cmd\muse-cleaner
+Invoke-Native $GoExe @("build","-trimpath","-ldflags=-s -w","-o",$cliOut,".\cmd\muse-cleaner")
 
 # 4. Optional Authenticode signing
 if ($CertThumbprint -or $PfxPath) {
