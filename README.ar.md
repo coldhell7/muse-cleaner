@@ -40,6 +40,14 @@
 التوقيع جارٍ). اختر **More info → Run anyway** فقط للملفات التي تطابق
 بصمتها مجاميع الإصدار.
 
+
+### 🧪 الإصدار التجريبي: v0.8.0-beta.6 (الوكيل الداخلي)
+
+يتوفر إصدار تجريبي منفصل للاختبار: [Muse Cleaner v0.8.0-beta.6](https://github.com/dalroot/muse-cleaner/releases/tag/v0.8.0-beta.6) — [تنزيل الواجهة الرسومية](https://github.com/dalroot/muse-cleaner/releases/download/v0.8.0-beta.6/muse-cleaner-v0.8.0-beta.6-gui.exe).
+
+> [!WARNING]
+> هذا إصدار تجريبي (prerelease) منفصل عن الإصدار المستقر v0.7.0 أعلاه، الذي يبقى التنزيل الموصى به. يضيف الإصدار التجريبي **وكيلًا داخليًا** مدمجًا فلا يحتاج Muse إلى VPN منفصل: فعّل **Muse internal proxy** في التطبيق ثم اضغط **AutoFix + Launch Muse**.
+
 ## ماذا يفعل؟
 
 يرفض Muse التشغيل في المناطق المعاقبة. يحيّد Muse Cleaner هذه البوابة

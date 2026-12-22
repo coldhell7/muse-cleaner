@@ -53,6 +53,14 @@
 > [!TIP]
 > **Windows SmartScreen:** While builds are not yet Authenticode-signed, Windows may show *"Windows protected your PC"* on first run. Only click **More info → Run anyway** after matching the file's SHA-256 hash against `SHA256SUMS.txt`.
 
+
+### 🧪 Beta: v0.8.0-beta.6 (internal proxy)
+
+A separate **prerelease beta** is available for testing: [Muse Cleaner v0.8.0-beta.6](https://github.com/dalroot/muse-cleaner/releases/tag/v0.8.0-beta.6) — [download the GUI](https://github.com/dalroot/muse-cleaner/releases/download/v0.8.0-beta.6/muse-cleaner-v0.8.0-beta.6-gui.exe).
+
+> [!WARNING]
+> This is an experimental prerelease, separate from the stable v0.7.0 above, which remains the recommended download. The beta adds a built-in **internal proxy**, so Muse needs no separate VPN: turn on **Muse internal proxy** in the app, then click **AutoFix + Launch Muse**.
+
 ---
 
 ## 🚀 Quick Start (Everything Is Automatic)
