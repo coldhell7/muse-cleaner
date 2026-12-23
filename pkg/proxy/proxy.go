@@ -1,3 +1,5 @@
+//go:build windows
+
 package proxy
 
 import (
@@ -13,21 +15,6 @@ import (
 
 	"github.com/dalroot/muse-cleaner/pkg/win32"
 )
-
-// DetectedProxy describes an active local proxy endpoint, from any client.
-type DetectedProxy struct {
-	Host    string
-	Port    int
-	Scheme  string
-	Label   string
-	Source  string // environment / Windows system proxy / WinHTTP / listener
-	Process string // owning process for listener-detected proxies
-}
-
-// URL returns the normalized proxy URL (e.g., socks5://127.0.0.1:10808).
-func (p DetectedProxy) URL() string {
-	return fmt.Sprintf("%s://%s:%d", p.Scheme, p.Host, p.Port)
-}
 
 // SanitizeWebView2Proxy normalizes proxy URLs for Chromium/WebView2
 // (e.g., converting socks5h:// to socks5:// so WebView2 accepts it).

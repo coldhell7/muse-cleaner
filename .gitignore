@@ -5,3 +5,4 @@ cmd/muse-cleaner/assets/
 winres/icon-256.png
 work/
 logs/
+dist/

@@ -77,6 +77,28 @@ Muse Cleaner automatically detects your proxy, checks your exit IP, applies prox
 
 ---
 
+## 🍎 macOS Version
+
+A native build for Mac (Intel and Apple silicon, macOS 13+) with the same AutoFix flow. Its interface opens in your browser but is served only from your own Mac (`127.0.0.1`).
+
+1. Install Meta's Muse in `/Applications` and start your VPN or proxy client.
+2. Unzip `muse-cleaner-v<version>-mac.zip`. The app is not notarized, so allow it once: `xattr -dr com.apple.quarantine "Muse Cleaner.app"`
+3. Open **Muse Cleaner** and click **AutoFix + Launch Muse**.
+
+| | Windows | macOS |
+|---|---|---|
+| Fence | 7 firewall rules (admin), stay until Rollback | Kernel sandbox around Muse and its child processes; no admin; ends with Muse |
+| DNS | via proxy | via proxy; the local resolver is closed to Muse |
+| Time zone / region | changed system-wide | set for Muse only |
+| Live guard | `watch` | closes Muse on the first direct connection while Muse Cleaner is open |
+| Binary patches | yes | not included |
+
+**Limits:** always start Muse from Muse Cleaner; opened from the Dock it is **not** fenced. Embedded web views run in Apple's own network process, outside the fence: they follow the system proxy and are covered by the audit and guard instead. In TUN mode there is no fence. Clean leaves the keychain and `Application Support` untouched.
+
+Build it on any OS with `go run ./scripts/package-mac` (output in `dist/`). Commands: `"Muse Cleaner.app/Contents/MacOS/muse-cleaner" help`.
+
+---
+
 ## ✨ What It Does
 
 1. **Detect local proxy** — Finds your active local SOCKS5/HTTP proxy automatically.

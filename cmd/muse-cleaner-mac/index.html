@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Muse Cleaner</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff9f4;--card:#fff;--ink:#3a2d29;--dim:#80695f;--line:#f3e2d8;--accent:#c93c2c;--soft:#ffeee4;--ok:#1f8a47;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1715;--card:#2a211e;--ink:#f6ebe5;--dim:#bfa89d;--line:#40332e;--accent:#ff8a7a;--soft:#3a2b26;--ok:#5fd08a;--bad:#ff9a92}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 40px;display:grid;gap:14px}
+header{display:flex;gap:18px;align-items:center}
+header img{width:96px;height:96px;border-radius:50%;background:var(--soft);object-fit:cover}
+h1{margin:0;font-size:28px;line-height:1.2}
+p{margin:0}
+.dim{color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tiles b{display:block;overflow-wrap:anywhere}
+.tiles span{font-size:13px;color:var(--dim)}
+button{font:inherit;font-weight:600;color:var(--accent);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#autofix{background:#c93c2c;color:#fff;border:0;font-size:18px;padding:18px}
+#autofix:hover:not(:disabled){background:#b23325}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:24px 1fr;padding:7px 0;border-top:1px solid var(--line)}
+li:first-child{border:0}
+li small{display:block;color:var(--dim);overflow-wrap:anywhere}
+.ok i{color:var(--ok)}.fail i,.fail small.d,.failed{color:var(--bad)}
+i{font-style:normal;font-weight:700}
+#verdict{background:var(--soft);font-weight:600}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+form{display:flex;gap:8px;margin-top:8px}
+input{flex:1;min-width:0;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
+footer button{padding:6px 14px}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}}
+</style>
+<main>
+<header><img src="/jolly.png" alt=""><div><h1>Muse Cleaner</h1><p class="dim">Leak-free Muse entry for Mac <span id="version"></span></p></div></header>
+<section class="tiles">
+<div class="card"><span>VPN / proxy</span><b id="t-proxy">Checking…</b></div>
+<div class="card"><span>Muse</span><b id="t-muse">Checking…</b></div>
+<div class="card"><span>Leak guard</span><b id="t-guard">Off</b></div>
+</section>
+<section class="card" id="locate" hidden><p id="app-err"></p>
+<form><input id="path" aria-label="Path of Muse.app" placeholder="/Applications/Muse.app"><button>Use this app</button></form></section>
+<button id="autofix" data-op="autofix">AutoFix + Launch Muse</button>
+<section class="grid">
+<button data-op="doctor">Doctor</button><button data-op="verify">Verify</button><button data-op="rollback">Rollback</button>
+<button data-op="clean">Clean cache</button><button data-op="cleanSession">Clean session</button><button data-op="cleanRestore">Undo clean</button>
+</section>
+<p class="card" id="verdict" role="status">Ready. Start your VPN, then press AutoFix.</p>
+<section class="card" id="out" hidden><pre></pre></section>
+<section class="card"><ol id="steps"></ol></section>
+<footer class="dim"><span id="hint">Always start Muse from here: the fence exists only for a Muse launched by AutoFix.</span><button id="quit">Quit</button></footer>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const token=location.hash.slice(1)||sessionStorage.token||"";
+sessionStorage.token=token;
+history.replaceState(null,"","/");
+const api=(p,body={})=>fetch("/api/"+p,{method:"POST",headers:{"X-Token":token},body:JSON.stringify(body)}).then(async r=>{if(!r.ok)throw new Error((await r.text()).trim());return r.json()});
+const confirmText={rollback:"Close Muse and restore your original proxy settings?",clean:"Close Muse and clear its cache? A backup is kept.",cleanSession:"Close Muse and clear its cookies and web storage? You may have to sign in again. A backup is kept."};
+const marks={idle:"·",run:"…",ok:"✓",fail:"✕"};
+let last="",wasBusy=null,ended=false,timer;
+function say(t,bad){$("#verdict").textContent=t;$("#verdict").classList.toggle("failed",!!bad)}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function render(s){
+  $("#version").textContent="· "+s.version;
+  $("#t-guard").textContent=s.guarding?"On, watching":"Off";
+  document.querySelectorAll("button").forEach(b=>b.disabled=!!s.busy);
+  if(s.busy)say(s.busy==="autofix"?"AutoFix is running. macOS may ask for your password.":"Working…");
+  else if(s.verdict)say(s.verdict,s.failed);
+  $("#out").hidden=!s.output;$("#out pre").textContent=s.output;
+  $("#steps").replaceChildren(...s.steps.map(t=>{
+    const li=el("li","",t.state),d=el("div",t.label);
+    if(t.detail)d.append(el("small",t.detail,"d"));
+    (t.info||[]).forEach(x=>d.append(el("small",x)));
+    li.append(el("i",marks[t.state]),d);return li}));
+}
+async function poll(){
+  clearTimeout(timer);
+  if(ended)return;
+  let delay=2000;
+  try{
+    const s=await api("state"),j=JSON.stringify(s);
+    if(j!==last){last=j;render(s)}
+    if(s.busy)delay=400;
+    if(wasBusy!==null&&wasBusy&&!s.busy)status();
+    wasBusy=!!s.busy;
+  }catch(e){last="";document.querySelectorAll("button").forEach(b=>b.disabled=true);say("Muse Cleaner is not running. Open the app again.",true)}
+  timer=setTimeout(poll,delay);
+}
+async function status(){
+  try{
+    const s=await api("status");
+    $("#t-proxy").textContent=s.proxy||"Not found";
+    $("#t-muse").textContent=s.appErr?"Not found":(s.app+(s.running?" · running":" · closed"));
+    $("#locate").hidden=!s.appErr;$("#app-err").textContent=s.appErr;
+  }catch(e){}
+}
+async function start(op,extra){
+  if(confirmText[op]&&!confirm(confirmText[op]))return;
+  try{await api("run",{op,...extra});wasBusy=true;poll()}catch(e){say(e.message,true)}
+}
+document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>start(b.dataset.op));
+$("form").onsubmit=e=>{e.preventDefault();start("setApp",{path:$("#path").value})};
+$("#quit").onclick=async()=>{
+  if(!confirm("Quit Muse Cleaner? A running Muse stays fenced but is no longer watched."))return;
+  try{await api("quit");ended=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);say("Muse Cleaner has quit. You can close this tab.")}catch(e){say(e.message,true)}
+};
+poll();status();setInterval(()=>{if(!ended)status()},30000);
+</script>
+</html>

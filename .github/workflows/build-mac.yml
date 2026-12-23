@@ -1,0 +1,41 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        run: go vet ./cmd/muse-cleaner-mac ./pkg/macos ./pkg/proxy ./pkg/envsync ./pkg/doctor ./scripts/package-mac
+      - name: Test (real sandbox, networksetup, lsof)
+        env:
+          MUSE_MAC_INTEGRATION: "1"
+        run: go test -v ./cmd/muse-cleaner-mac ./pkg/macos ./pkg/proxy ./pkg/envsync
+      - name: Package
+        run: go run ./scripts/package-mac dist
+      - name: Open the packaged app and reach its interface
+        run: |
+          codesign --verify --deep --strict "dist/Muse Cleaner.app"
+          lipo -info "dist/Muse Cleaner.app/Contents/MacOS/muse-cleaner"
+          open "dist/Muse Cleaner.app"
+          f="$HOME/Library/Application Support/MuseCleaner/gui.json"
+          for i in $(seq 20); do [ -f "$f" ] && break; sleep 1; done
+          sleep 3
+          curl -fsS "http://$(plutil -extract addr raw -o - "$f")/" | grep -q "<title>Muse Cleaner"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muse-cleaner-mac
+          path: dist/*.zip

@@ -1,3 +1,5 @@
+//go:build windows
+
 package proxy
 
 import (
@@ -80,5 +82,39 @@ func TestV050PortFromDWORD(t *testing.T) {
 	}
 	if got := portFromDWORD(0xBB01); got != 443 {
 		t.Fatalf("portFromDWORD = %d, want 443", got)
+	}
+}
+
+// A2: a SOCKS proxy must be written to WinINET ProxyServer with the socks=
+// prefix; a bare host:port is read as an HTTP proxy.
+func TestWinINETProxyServerFormat(t *testing.T) {
+	cases := []struct {
+		proxyURL string
+		want     string
+		wantErr  bool
+	}{
+		{"socks5://127.0.0.1:10808", "socks=127.0.0.1:10808", false},
+		{"socks5h://127.0.0.1:10808", "socks=127.0.0.1:10808", false},
+		{"SOCKS5://127.0.0.1:10808", "socks=127.0.0.1:10808", false},
+		{"http://127.0.0.1:7890", "127.0.0.1:7890", false},
+		{"https://127.0.0.1:7890", "127.0.0.1:7890", false},
+		{"", "", true},
+		{"ftp://127.0.0.1:21", "", true},
+		{"127.0.0.1:10808", "", true},
+	}
+	for _, c := range cases {
+		got, err := winINETProxyServer(c.proxyURL)
+		if c.wantErr {
+			if err == nil {
+				t.Errorf("winINETProxyServer(%q) = %q, want error", c.proxyURL, got)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("winINETProxyServer(%q) error = %v, want nil", c.proxyURL, err)
+		}
+		if got != c.want {
+			t.Errorf("winINETProxyServer(%q) = %q, want %q", c.proxyURL, got, c.want)
+		}
 	}
 }
