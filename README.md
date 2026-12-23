@@ -79,7 +79,7 @@ Muse Cleaner automatically detects your proxy, checks your exit IP, applies prox
 
 ## 🍎 macOS Version
 
-A native build for Mac (Intel and Apple silicon, macOS 13+) with the same AutoFix flow. Its interface opens in your browser but is served only from your own Mac (`127.0.0.1`).
+A native build for Mac (Intel and Apple silicon, macOS 13+) with the same AutoFix flow. Its interface opens in your browser but is served only from your own Mac (`127.0.0.1`). It is in Persian, with an English button.
 
 1. Install Meta's Muse in `/Applications` and start your VPN or proxy client.
 2. Unzip `muse-cleaner-v<version>-mac.zip`. The app is not notarized, so allow it once: `xattr -dr com.apple.quarantine "Muse Cleaner.app"`

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Muse Cleaner</title>
@@ -8,8 +8,8 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1d1715;--card:#2a211e;--ink:#f6ebe5;--dim:#bfa89d;--line:#40332e;--accent:#ff8a7a;--soft:#3a2b26;--ok:#5fd08a;--bad:#ff9a92}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:28px 16px 40px;display:grid;gap:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Tahoma,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 header{display:flex;gap:18px;align-items:center}
 header img{width:96px;height:96px;border-radius:50%;background:var(--soft);object-fit:cover}
 h1{margin:0;font-size:28px;line-height:1.2}
@@ -34,22 +34,25 @@ li small{display:block;color:var(--dim);overflow-wrap:anywhere}
 i{font-style:normal;font-weight:700}
 #verdict{background:var(--soft);font-weight:600}
 pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.6 ui-monospace,Menlo,monospace}
-form{display:flex;gap:8px;margin-top:8px}
-input{flex:1;min-width:0;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+pre:not(.fa){direction:ltr;text-align:left}
+pre.fa{font:14px/1.8 -apple-system,system-ui,Tahoma,sans-serif}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+input{flex:1 1 200px;min-width:0;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
 #copy{padding:5px 12px;margin-bottom:8px}
+.end{white-space:nowrap}
 footer button{padding:6px 14px}
 @media(max-width:560px){.grid{grid-template-columns:1fr 1fr}}
 </style>
 <main>
-<header><img src="/jolly.png" alt=""><div><h1>Muse Cleaner</h1><p class="dim">Leak-free Muse entry for Mac <span id="version"></span></p></div></header>
+<header><img src="/jolly.png" alt=""><div><h1>Muse Cleaner</h1><p class="dim">Leak-free Muse entry for Mac </p><p class="dim"><span id="version" dir="ltr" style="display:inline-block"></span></p></div></header>
 <section class="tiles">
 <div class="card"><span>VPN / proxy</span><b id="t-proxy">Checking…</b></div>
 <div class="card"><span>Muse</span><b id="t-muse">Checking…</b></div>
 <div class="card"><span>Leak guard</span><b id="t-guard">Off</b></div>
 </section>
 <section class="card" id="locate" hidden><p id="app-err"></p>
-<form><input id="path" aria-label="Path of Muse.app" placeholder="/Applications/Muse.app"><button>Use this app</button></form></section>
+<form><input id="path" dir="ltr" aria-label="Path of Muse.app" placeholder="/Applications/Muse.app"><button>Use this app</button></form></section>
 <button id="autofix" data-op="autofix">AutoFix + Launch Muse</button>
 <section class="grid">
 <button data-op="doctor">Doctor</button><button data-op="verify">Verify</button><button data-op="rollback">Rollback</button>
@@ -59,7 +62,7 @@ footer button{padding:6px 14px}
 <p class="card" id="verdict" role="status">Ready. Start your VPN, then press AutoFix.</p>
 <section class="card" id="out" hidden><button id="copy">Copy text</button><pre></pre></section>
 <section class="card"><ol id="steps"></ol></section>
-<footer class="dim"><span id="hint">Always start Muse from here: the fence exists only for a Muse launched by AutoFix.</span><button id="quit">Quit</button></footer>
+<footer class="dim"><span id="hint">Always start Muse from here: the fence exists only for a Muse launched by AutoFix.</span><span class="end"><button id="lang" type="button"></button> <button id="quit">Quit</button></span></footer>
 </main>
 <script>
 const $=q=>document.querySelector(q);
@@ -67,22 +70,185 @@ const token=location.hash.slice(1)||sessionStorage.token||"";
 sessionStorage.token=token;
 history.replaceState(null,"","/");
 const api=(p,body={})=>fetch("/api/"+p,{method:"POST",headers:{"X-Token":token},body:JSON.stringify(body)}).then(async r=>{if(!r.ok)throw new Error((await r.text()).trim());return r.json()});
+// The engine, its log and the CLI speak English; this page translates for
+// display. Anything without a rule (raw system errors) is shown unchanged.
+const FA={
+"Leak-free Muse entry for Mac":"ورود بدون نشت به Muse در مک",
+"VPN / proxy":"فیلترشکن / پروکسی","Leak guard":"نگهبان نشت","Checking…":"در حال بررسی…",
+"Off":"خاموش","On, watching":"روشن، در حال نظارت","Not found":"پیدا نشد",
+"Use this app":"استفاده از این برنامه","Path of Muse.app":"مسیر Muse.app",
+"AutoFix + Launch Muse":"تعمیر خودکار و اجرای Muse","Doctor":"عیب‌یابی","Verify":"بررسی اتصال‌ها","Rollback":"بازگردانی",
+"Clean cache":"پاک‌سازی کش","Clean session":"پاک‌سازی نشست","Undo clean":"لغو پاک‌سازی",
+"Support report":"گزارش پشتیبانی","Add to Desktop":"میانبر دسکتاپ","Copy text":"کپی متن","Quit":"خروج",
+"Always start Muse from here: the fence exists only for a Muse launched by AutoFix.":"همیشه Muse را از همین‌جا اجرا کنید؛ حصار فقط وقتی هست که Muse با «تعمیر خودکار» اجرا شده باشد.",
+"Ready. Start your VPN, then press AutoFix.":"آماده. فیلترشکن را روشن کنید و «تعمیر خودکار» را بزنید.",
+"AutoFix is running. macOS may ask for your password.":"تعمیر خودکار در حال اجراست. شاید مک رمز شما را بخواهد.",
+"Working…":"در حال انجام…","Copied.":"کپی شد.",
+"Copy was blocked by the browser; select the text instead.":"مرورگر اجازهٔ کپی نداد؛ متن را دستی انتخاب کنید.",
+"Muse Cleaner is not running. Open the app again.":"برنامهٔ Muse Cleaner در حال اجرا نیست. دوباره بازش کنید.",
+"Muse Cleaner has quit. You can close this tab.":"برنامهٔ Muse Cleaner بسته شد. می‌توانید این برگه را ببندید.",
+"Close Muse and restore your original proxy settings?":"Muse بسته شود و تنظیمات اصلی پروکسی برگردد؟",
+"Close Muse and clear its cache? A backup is kept.":"Muse بسته و کش آن پاک شود؟ نسخهٔ پشتیبان نگه داشته می‌شود.",
+"Close Muse and clear its cookies and web storage? You may have to sign in again. A backup is kept.":"Muse بسته و کش، کوکی‌ها و دادهٔ وب آن پاک شود؟ شاید لازم باشد دوباره وارد حساب شوید. نسخهٔ پشتیبان نگه داشته می‌شود.",
+"Quit Muse Cleaner? A running Muse stays fenced but is no longer watched.":"از Muse Cleaner خارج می‌شوید؟ اگر Muse باز باشد داخل حصار می‌ماند، ولی نگهبان دیگر مراقبش نیست.",
+// AutoFix steps
+"Find Muse and close it":"پیدا کردن و بستن Muse","Detect VPN or local proxy":"پیدا کردن فیلترشکن یا پروکسی محلی",
+"Doctor: Muse endpoints":"عیب‌یابی: سرورهای Muse","Exit guard: launched-market exit":"نگهبان خروجی: کشور مجاز",
+"Fence: self-test before launch":"حصار: آزمایش پیش از اجرا","Apply system proxy (atomic)":"تنظیم پروکسی سیستم",
+"Launch Muse with the exit's time zone and region":"اجرای Muse با منطقهٔ زمانی کشور خروجی","Verify live connections":"بررسی اتصال‌های زنده",
+// engine messages
+"busy":"کار دیگری در حال انجام است","an operation is still running":"کاری هنوز در حال انجام است",
+"Doctor finished.":"عیب‌یابی تمام شد.","Verify finished.":"بررسی تمام شد.","Done.":"انجام شد.","Muse location saved.":"محل Muse ذخیره شد.",
+"Support report ready. Personal details are redacted; review it before sharing.":"گزارش آماده است. اطلاعات شخصی حذف شده؛ پیش از فرستادن یک بار آن را بخوانید.",
+"Nothing to clean.":"چیزی برای پاک‌سازی نبود.","no clean backup found":"نسخهٔ پشتیبانی از پاک‌سازی پیدا نشد",
+"Nothing to restore: no saved proxy settings.":"چیزی برای بازگردانی نبود: تنظیمات ذخیره‌شده‌ای وجود ندارد.",
+"Original proxy settings restored. The fence ended together with Muse.":"تنظیمات اصلی پروکسی برگشت. حصار هم با بسته شدن Muse تمام شد.",
+"no recorded launch; start Muse with AutoFix first":"اجرایی ثبت نشده؛ اول Muse را با «تعمیر خودکار» اجرا کنید",
+"Muse.app not found in /Applications or ~/Applications":"برنامهٔ Muse در پوشهٔ Applications پیدا نشد",
+"start your VPN or proxy client, then run AutoFix again":"فیلترشکن یا پروکسی را روشن کنید و دوباره «تعمیر خودکار» را بزنید",
+"no active network service found":"شبکهٔ فعالی پیدا نشد",
+"TUN mode: no fence; Muse is closed if the tunnel route disappears while this app is open":"حالت TUN: حصار ندارد؛ تا وقتی این برنامه باز است، با قطع تونل Muse بسته می‌شود",
+"TUN mode: system proxy left untouched":"حالت TUN: پروکسی سیستم تغییری نکرد",
+"direct TCP, UDP and DNS are refused by the kernel; the local proxy is reachable":"اتصال مستقیم TCP، UDP و DNS بسته است؛ پروکسی محلی در دسترس است",
+"applied to every active network service and read back":"روی همهٔ شبکه‌های فعال تنظیم و دوباره بررسی شد",
+"Muse uses the macOS App Sandbox, which cannot be nested inside the fence; use a TUN-mode VPN instead":"Muse از App Sandbox مک استفاده می‌کند و داخل حصار اجرا نمی‌شود؛ از فیلترشکن در حالت TUN استفاده کنید",
+"Muse is no longer running":"Muse دیگر در حال اجرا نیست","Muse is running through the tunnel":"Muse از داخل تونل در حال اجراست",
+"Muse process not found after start":"پس از اجرا، پردازش Muse پیدا نشد",
+"no external connections yet, 0 direct":"هنوز اتصال بیرونی دیده نشده؛ اتصال مستقیم: 0",
+"rollback: Muse closed":"بازگشت: Muse بسته شد","rollback: system proxy restored":"بازگشت: پروکسی سیستم به حالت قبل برگشت",
+"NOT FIXED: Muse is not installed or was not recognized.":"درست نشد: Muse نصب نیست یا شناخته نشد.",
+"NOT FIXED: Muse would not close.":"درست نشد: Muse بسته نشد.","NOT FIXED: no VPN or proxy detected.":"درست نشد: فیلترشکن یا پروکسی پیدا نشد.",
+"NOT FIXED: invalid proxy address.":"درست نشد: نشانی پروکسی نامعتبر است.",
+"NOT FIXED: the VPN exit could not be verified; Muse not launched.":"درست نشد: کشور خروجی فیلترشکن تأیید نشد؛ Muse اجرا نشد.",
+"NOT FIXED: choose another VPN server country.":"درست نشد: کشور سرور فیلترشکن را عوض کنید.",
+"NOT FIXED: the exit's region is incomplete; Muse not launched.":"درست نشد: اطلاعات منطقهٔ خروجی ناقص است؛ Muse اجرا نشد.",
+"NOT FIXED: Meta is unreachable through the proxy; Muse not launched.":"درست نشد: متا از راه پروکسی در دسترس نیست؛ Muse اجرا نشد.",
+"NOT FIXED: this Muse build cannot be fenced; not launched.":"درست نشد: این نسخهٔ Muse را نمی‌شود داخل حصار برد؛ اجرا نشد.",
+"NOT FIXED: the fence does not hold; Muse not launched.":"درست نشد: حصار درست کار نکرد؛ Muse اجرا نشد.",
+"NOT FIXED: system proxy could not be applied.":"درست نشد: پروکسی سیستم تنظیم نشد.",
+"NOT FIXED: process list unavailable.":"درست نشد: فهرست پردازش‌ها در دسترس نیست.",
+"NOT FIXED: session could not be recorded.":"درست نشد: اطلاعات اجرا ذخیره نشد.",
+"NOT FIXED: Muse did not start.":"درست نشد: Muse اجرا نشد.",
+"NOT FIXED: connections could not be audited; Muse closed.":"درست نشد: بررسی اتصال‌ها ممکن نبود؛ Muse بسته شد.",
+"NOT FIXED: Muse closed itself during verification.":"درست نشد: Muse هنگام بررسی خودش بسته شد.",
+"NOT FIXED: direct connections were detected; Muse closed.":"درست نشد: اتصال مستقیم دیده شد؛ Muse بسته شد.",
+"RUNNING: no connections seen yet. Use Muse for a few seconds, then press Verify.":"در حال اجرا: هنوز اتصالی دیده نشده. چند ثانیه با Muse کار کنید و بعد «بررسی اتصال‌ها» را بزنید.",
+"Muse has ended.":"Muse بسته شد.","Muse has ended. Press Rollback to restore your proxy settings.":"Muse بسته شد. برای برگرداندن تنظیمات پروکسی «بازگردانی» را بزنید.",
+"the VPN tunnel is down":"تونل فیلترشکن قطع شد","connections can no longer be audited":"بررسی اتصال‌ها دیگر ممکن نیست",
+"a shortcut needs the packaged Muse Cleaner.app":"میانبر فقط برای برنامهٔ بسته‌بندی‌شدهٔ Muse Cleaner.app ساخته می‌شود",
+"move Muse Cleaner.app to Applications and open it from there first":"اول Muse Cleaner.app را به پوشهٔ Applications ببرید و از آن‌جا باز کنید",
+"the app is already on the Desktop":"برنامه از قبل روی دسکتاپ است",
+// Doctor and Verify output
+"Muse uses the App Sandbox: the fence cannot wrap it, only TUN mode will work":"Muse از App Sandbox استفاده می‌کند: حصار ممکن نیست و فقط حالت TUN کار می‌کند",
+"Muse embeds Chromium, whose own sandbox may refuse to start inside the fence":"Muse داخل خود Chromium دارد و شاید داخل حصار اجرا نشود",
+"No VPN or local proxy; online checks skipped so nothing leaves from your real IP":"فیلترشکن یا پروکسی پیدا نشد؛ بررسی‌های آنلاین انجام نشد تا IP واقعی شما لو نرود",
+"Fence self-test passed":"آزمایش حصار موفق بود",
+"Verdict: Muse is not running.":"نتیجه: Muse در حال اجرا نیست.",
+"Verdict: TUN mode; the exit was verified at launch and the tunnel route is being relied on.":"نتیجه: حالت TUN؛ خروجی هنگام اجرا تأیید شد و حفاظت به تونل وابسته است.",
+"Verdict: direct connections found. Close Muse and run AutoFix again.":"نتیجه: اتصال مستقیم پیدا شد. Muse را ببندید و دوباره «تعمیر خودکار» را بزنید.",
+"Verdict: everything seen goes through the local proxy; no direct path in this snapshot.":"نتیجه: همهٔ اتصال‌های دیده‌شده از پروکسی محلی می‌گذرند؛ در این لحظه راه مستقیمی دیده نشد.",
+"Verdict: no external connections yet; use Muse for a few seconds and verify again.":"نتیجه: هنوز اتصال بیرونی نیست؛ چند ثانیه با Muse کار کنید و دوباره بررسی کنید."
+};
+// [pattern, text, groups to translate again]; $1.. are the captured values.
+const RULES=[
+[/^Failed: (.+)$/,"ناموفق: $1",[1]],
+[/^(\S*) · running$/,"$1 · در حال اجرا"],[/^(\S*) · closed$/,"$1 · بسته"],
+[/^ALL GOOD: Muse uses the local proxy only, exit (\w+)\.$/,"همه‌چیز درست است: Muse فقط از پروکسی محلی استفاده می‌کند. کشور خروجی: $1"],
+[/^ALL GOOD \(TUN\): Muse is running through the VPN tunnel, exit (\w+)\.$/,"همه‌چیز درست است (TUN): Muse از تونل فیلترشکن می‌گذرد. کشور خروجی: $1"],
+[/^GUARD: (.+); Muse was closed\.$/,"نگهبان: $1؛ Muse بسته شد.",[1]],
+[/^GUARD: (.+), and closing Muse failed: (.+)\. Quit Muse now\.$/,"نگهبان: $1، ولی بستن Muse ناموفق بود: $2. همین حالا Muse را ببندید.",[1,2]],
+[/^direct connection (.+) -> (\S+)$/,"اتصال مستقیم $1 به $2"],
+[/^(.+), version (\S*) \((\S+)\); not running$/,"$1، نسخهٔ $2 ($3)؛ بسته است"],
+[/^(\S+:\/\/\S+) \((.+), via (.+)\)$/,"$1 ($2)"],
+[/^no local proxy; all traffic is routed into the VPN tunnel (\S+)$/,"پروکسی محلی نیست؛ همهٔ ترافیک وارد تونل $1 می‌شود"],
+[/^(\d+) of (\d+) endpoints reachable$/,"$1 از $2 سرور در دسترس است"],
+[/^(\S+) unreachable: (.*)$/,"$1 در دسترس نیست: $2"],
+[/^exit country (\w*) is not a launched Muse market \(list of (\S+)\)$/,"Muse در کشور خروجی ($1) ارائه نمی‌شود (فهرست $2)"],
+[/^no time zone or locale for (\w*)$/,"منطقهٔ زمانی یا زبان $1 مشخص نیست"],
+[/^(\S+) \((.+), (\w\w); two sources agree: true\)$/,"$1 ($2)، تأیید دو منبع"],
+[/^(\S+) \((.+), (\w\w); two sources agree: false\)$/,"$1 ($2)، فقط یک منبع پاسخ داد"],
+[/^started with time zone (\S+), region (\S+)$/,"با منطقهٔ زمانی $1 و منطقهٔ $2 اجرا شد"],
+[/^(\d+) proxied, 0 direct$/,"$1 اتصال از پروکسی؛ اتصال مستقیم: 0"],
+[/^(\d+) bypass connection\(s\)$/,"$1 اتصال مستقیم"],[/^(\d+) direct connection\(s\) found$/,"$1 اتصال مستقیم پیدا شد"],
+[/^(\d+) Muse process\(es\) still running$/,"$1 پردازش Muse هنوز باز است"],
+[/^Muse exited right after starting \((.*)\); this Muse build may not run inside the fence$/,"Muse بلافاصله پس از اجرا بسته شد ($1)؛ شاید این نسخه داخل حصار اجرا نشود"],
+[/^rollback: closing Muse failed: (.+)$/,"بازگشت: بستن Muse ناموفق بود: $1",[1]],
+[/^rollback: system proxy restore failed: (.+); press Rollback to retry$/,"بازگشت: برگرداندن پروکسی ناموفق بود: $1؛ برای تلاش دوباره «بازگردانی» را بزنید",[1]],
+[/^Muse would not close, nothing was changed: (.+)$/,"Muse بسته نشد و چیزی تغییر نکرد: $1",[1]],
+[/^Muse would not close: (.+)$/,"Muse بسته نشد: $1",[1]],
+[/^system proxy restore: (.+)$/,"بازگرداندن پروکسی سیستم: $1",[1]],
+[/^(.+) \(restoring the previous settings also failed: (.+); use Rollback\)$/,"$1 (برگرداندن تنظیمات قبلی هم ناموفق بود: $2؛ «بازگردانی» را بزنید)",[1,2]],
+[/^changing network settings needs administrator approval: (.+)$/,"تغییر تنظیمات شبکه به تأیید مدیر سیستم نیاز دارد: $1"],
+[/^read-back mismatch on network service "(.+)"$/,"تنظیمات شبکهٔ «$1» اعمال نشد"],
+[/^network service "(.+)" uses a password-protected proxy, which could not be restored later; remove it in System Settings first$/,"شبکهٔ «$1» پروکسی رمزدار دارد که بعداً قابل بازگردانی نیست؛ اول آن را در System Settings حذف کنید"],
+[/^cannot save the current proxy settings: (.+)$/,"ذخیرهٔ تنظیمات فعلی پروکسی ممکن نشد: $1"],
+[/^existing proxy backup is unreadable: (.+)$/,"نسخهٔ پشتیبان تنظیمات پروکسی خراب است: $1"],
+[/^geo lookup failed on all sources(.*)$/,"تشخیص کشور خروجی از هیچ منبعی ممکن نشد$1"],
+[/^geo sources disagree on exit country: (.+)$/,"منابع دربارهٔ کشور خروجی هم‌نظر نیستند: $1"],
+[/^Meta unreachable through the proxy \(possible split-tunneling\): (.+)$/,"متا از راه پروکسی در دسترس نیست (شاید split-tunneling روشن است): $1"],
+[/^fence self-test (?:failed: |gave no verdict: )(.+)$/,"آزمایش حصار ناموفق بود: $1"],
+[/^configured Muse path: (.+)$/,"مسیر تنظیم‌شدهٔ Muse: $1",[1]],
+[/^(.+) is not an application bundle$/,"$1 یک برنامهٔ مک نیست"],
+[/^(.+) has no usable CFBundleExecutable$/,"فایل اجرایی $1 مشخص نیست"],
+[/^(.+) has an invalid bundle identifier (.+)$/,"شناسهٔ برنامهٔ $1 نامعتبر است: $2"],
+[/^main executable missing: (.+)$/,"فایل اجرایی Muse پیدا نشد: $1"],
+[/^lstat (.+): no such file or directory$/,"$1 پیدا نشد"],
+[/^found (.+), which does not carry a Meta bundle identifier; if it really is Meta's Muse, set its path explicitly$/,"$1 پیدا شد ولی شناسهٔ متا را ندارد؛ اگر واقعاً Muse متاست، مسیرش را خودتان وارد کنید"],
+[/^the newest backup does not belong to (.+)$/,"آخرین نسخهٔ پشتیبان مال $1 نیست"],
+[/^clean incomplete at (.+?): (.+)$/,"پاک‌سازی در $1 ناتمام ماند: $2"],
+[/^Shortcut created: (.+)$/,"میانبر ساخته شد: $1"],[/^(.+) already exists$/,"$1 از قبل وجود دارد"],
+[/^Cleaned (\d+) item\(s\):$/,"$1 مورد پاک شد:"],[/^Restored (\d+) item\(s\):$/,"$1 مورد برگشت:"],[/^Backup: (.+)$/,"نسخهٔ پشتیبان: $1"],
+// Doctor and Verify lines
+[/^\s*\[OK\] (.+)$/,"✓ $1",[1]],[/^\s*\[(?:FAIL|!!)\] (.+)$/,"✕ $1",[1]],[/^\s*\[WARN\] (.+)$/,"⚠ $1",[1]],[/^\s*\[\.\.\] (.+)$/,"· $1",[1]],
+[/^Muse: (.+)$/,"$1",[1]],
+[/^Muse (\S*) \((\S+)\) at (.+), running: true$/,"Muse نسخهٔ $1 ($2) در $3، در حال اجرا"],
+[/^Muse (\S*) \((\S+)\) at (.+), running: false$/,"Muse نسخهٔ $1 ($2) در $3، بسته"],
+[/^Local proxy: (\S+) \((.+)\)$/,"پروکسی محلی: $1 ($2)"],[/^VPN tunnel carries all traffic: (\S+)$/,"همهٔ ترافیک از تونل $1 می‌گذرد"],
+[/^Fence: (.+)$/,"حصار: $1",[1]],
+[/^Exit: (\S*), (.*) \(launched market\)$/,"خروجی: $1، $2 (Muse در این کشور ارائه می‌شود)"],
+[/^Exit: (\S*), (.*) \(not a launched market\)$/,"خروجی: $1، $2 (Muse در این کشور ارائه نمی‌شود)"],
+[/^Exit: (.+)$/,"خروجی: $1",[1]],
+[/^Processes audited: (\d+) .*$/,"پردازش‌های بررسی‌شده: $1 (وضعیت همین لحظه)"],
+[/^Through the local proxy: (\d+)$/,"از پروکسی محلی: $1"],[/^Local IPC: (\d+)$/,"ارتباط داخلی مک: $1"],
+[/^Through the VPN tunnel: (\d+)$/,"از تونل فیلترشکن: $1"],[/^BYPASS \(direct\): (\d+)$/,"مستقیم (نشت): $1"]
+];
+let lang="fa";
+const isolate=v=>"\u2068"+v+"\u2069"; // keeps paths and addresses readable inside RTL text
+function T(t){
+  if(lang==="en"||!t)return t;
+  if(FA[t])return FA[t];
+  for(const [re,out,again=[]] of RULES){
+    const m=re.exec(t);
+    if(m)return out.replace(/\$(\d)/g,(_,n)=>isolate(again.includes(+n)?T(m[n]):m[n]));
+  }
+  return isolate(t);
+}
+// The support report stays English: it is meant for the project's issues.
+const isReport=t=>t.startsWith("=== Muse Cleaner support report");
+const Tlines=t=>isReport(t)?t:t.split("\n").map(T).join("\n");
+const fixed=[...document.querySelectorAll("h1+p,.tiles span,.tiles b,button:not(#lang),#hint,#verdict")].map(e=>[e,e.textContent.trim()]);
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="fa"?"rtl":"ltr";
+  fixed.forEach(([e,t])=>{e.textContent=T(t)});
+  $("#path").setAttribute("aria-label",T("Path of Muse.app"));
+  $("#lang").textContent=lang==="fa"?"English":"فارسی";
+}
 const confirmText={rollback:"Close Muse and restore your original proxy settings?",clean:"Close Muse and clear its cache? A backup is kept.",cleanSession:"Close Muse and clear its cookies and web storage? You may have to sign in again. A backup is kept."};
 const marks={idle:"·",run:"…",ok:"✓",fail:"✕"};
 let last="",wasBusy=null,ended=false,timer;
-function say(t,bad){$("#verdict").textContent=t;$("#verdict").classList.toggle("failed",!!bad)}
+function say(t,bad){$("#verdict").textContent=T(t);$("#verdict").classList.toggle("failed",!!bad)}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function render(s){
-  $("#version").textContent="· "+s.version;
-  $("#t-guard").textContent=s.guarding?"On, watching":"Off";
+  $("#version").textContent=s.version;
+  $("#t-guard").textContent=T(s.guarding?"On, watching":"Off");
   document.querySelectorAll("button").forEach(b=>b.disabled=!!s.busy);
   if(s.busy)say(s.busy==="autofix"?"AutoFix is running. macOS may ask for your password.":"Working…");
   else if(s.verdict)say(s.verdict,s.failed);
-  $("#out").hidden=!s.output;$("#out pre").textContent=s.output;
+  $("#out").hidden=!s.output;$("#out pre").textContent=Tlines(s.output);$("#out pre").className=lang==="fa"&&!isReport(s.output)?"fa":"";
   $("#steps").replaceChildren(...s.steps.map(t=>{
-    const li=el("li","",t.state),d=el("div",t.label);
-    if(t.detail)d.append(el("small",t.detail,"d"));
-    (t.info||[]).forEach(x=>d.append(el("small",x)));
+    const li=el("li","",t.state),d=el("div",T(t.label));
+    if(t.detail)d.append(el("small",T(t.detail),"d"));
+    (t.info||[]).forEach(x=>d.append(el("small",T(x))));
     li.append(el("i",marks[t.state]),d);return li}));
 }
 async function poll(){
@@ -101,22 +267,23 @@ async function poll(){
 async function status(){
   try{
     const s=await api("status");
-    $("#t-proxy").textContent=s.proxy||"Not found";
-    $("#t-muse").textContent=s.appErr?"Not found":(s.app+(s.running?" · running":" · closed"));
-    $("#locate").hidden=!s.appErr;$("#app-err").textContent=s.appErr;
+    $("#t-proxy").textContent=s.proxy||T("Not found");
+    $("#t-muse").textContent=T(s.appErr?"Not found":(s.app+(s.running?" · running":" · closed")));
+    $("#locate").hidden=!s.appErr;$("#app-err").textContent=T(s.appErr);
   }catch(e){}
 }
 async function start(op,extra){
-  if(confirmText[op]&&!confirm(confirmText[op]))return;
+  if(confirmText[op]&&!confirm(T(confirmText[op])))return;
   try{await api("run",{op,...extra});wasBusy=true;poll()}catch(e){say(e.message,true)}
 }
 document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>start(b.dataset.op));
 $("form").onsubmit=e=>{e.preventDefault();start("setApp",{path:$("#path").value})};
-$("#copy").onclick=()=>navigator.clipboard.writeText($("#out pre").textContent).then(()=>say("Copied."),()=>say("Copy was blocked by the browser; select the text instead.",true));
+$("#copy").onclick=()=>navigator.clipboard.writeText($("#out pre").textContent.replace(/[\u2068\u2069]/g,"")).then(()=>say("Copied."),()=>say("Copy was blocked by the browser; select the text instead.",true));
 $("#quit").onclick=async()=>{
-  if(!confirm("Quit Muse Cleaner? A running Muse stays fenced but is no longer watched."))return;
+  if(!confirm(T("Quit Muse Cleaner? A running Muse stays fenced but is no longer watched.")))return;
   try{await api("quit");ended=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);say("Muse Cleaner has quit. You can close this tab.")}catch(e){say(e.message,true)}
 };
-poll();status();setInterval(()=>{if(!ended)status()},30000);
+$("#lang").onclick=()=>{lang=lang==="fa"?"en":"fa";last="";applyLang();poll();status()};
+applyLang();poll();status();setInterval(()=>{if(!ended)status()},30000);
 </script>
 </html>
