@@ -289,3 +289,23 @@ func TestCleanAndRestore(t *testing.T) {
 		t.Fatal("restored the same backup twice")
 	}
 }
+
+func TestDesktopShortcut(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	exe := filepath.Join(home, "Apps", "Muse Cleaner.app", "Contents", "MacOS", "muse-cleaner")
+	_ = os.MkdirAll(filepath.Dir(exe), 0o755)
+	_ = os.Mkdir(filepath.Join(home, "Desktop"), 0o755)
+	_ = os.WriteFile(exe, nil, 0o755)
+	for range 2 { // repeating replaces our own link
+		if link, err := CreateDesktopShortcut(exe); err != nil || filepath.Base(link) != "Muse Cleaner.app" {
+			t.Fatalf("%q, %v", link, err)
+		}
+	}
+	link := filepath.Join(home, "Desktop", "Muse Cleaner.app")
+	_ = os.Remove(link)
+	_ = os.Mkdir(link, 0o755)
+	if _, err := CreateDesktopShortcut(exe); err == nil {
+		t.Fatal("a real folder on the Desktop must not be replaced")
+	}
+}

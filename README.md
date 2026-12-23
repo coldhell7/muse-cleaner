@@ -90,8 +90,9 @@ A native build for Mac (Intel and Apple silicon, macOS 13+) with the same AutoFi
 | Fence | 7 firewall rules (admin), stay until Rollback | Kernel sandbox around Muse and its child processes; no admin; ends with Muse |
 | DNS | via proxy | via proxy; the local resolver is closed to Muse |
 | Time zone / region | changed system-wide | set for Muse only |
-| Live guard | `watch` | closes Muse on the first direct connection while Muse Cleaner is open |
-| Binary patches | yes | not included |
+| Live guard | – | closes Muse on the first direct connection while Muse Cleaner is open |
+| Binary patches (and the re-patch `watch`) | yes | not included |
+| Support report, desktop shortcut | yes | yes |
 
 **Limits:** always start Muse from Muse Cleaner; opened from the Dock it is **not** fenced. Embedded web views run in Apple's own network process, outside the fence: they follow the system proxy and are covered by the audit and guard instead. In TUN mode there is no fence. Clean leaves the keychain and `Application Support` untouched.
 

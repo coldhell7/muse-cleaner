@@ -267,6 +267,16 @@ func (s *server) runOp(w http.ResponseWriter, r *http.Request) {
 		"clean":        func() (string, string, error) { return cleanOp(false, false) },
 		"cleanSession": func() (string, string, error) { return cleanOp(false, true) },
 		"cleanRestore": func() (string, string, error) { return cleanOp(true, false) },
+		"report": func() (string, string, error) {
+			return "Support report ready. Personal details are redacted; review it before sharing.", macos.SupportReport(Version), nil
+		},
+		"shortcut": func() (string, string, error) {
+			link, err := shortcut()
+			if err != nil {
+				return "", "", err
+			}
+			return "Shortcut created: " + link, "", nil
+		},
 		"setApp": func() (string, string, error) {
 			return "Muse location saved.", "", macos.SetAppPath(req.Path)
 		},

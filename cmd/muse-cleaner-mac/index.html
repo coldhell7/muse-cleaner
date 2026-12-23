@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 button:disabled{opacity:.5;cursor:default}
 #autofix{background:#c93c2c;color:#fff;border:0;font-size:18px;padding:18px}
 #autofix:hover:not(:disabled){background:#b23325}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 ol{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:24px 1fr;padding:7px 0;border-top:1px solid var(--line)}
 li:first-child{border:0}
@@ -37,8 +37,9 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.6 ui-mono
 form{display:flex;gap:8px;margin-top:8px}
 input{flex:1;min-width:0;font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 footer{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
+#copy{padding:5px 12px;margin-bottom:8px}
 footer button{padding:6px 14px}
-@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr}}
 </style>
 <main>
 <header><img src="/jolly.png" alt=""><div><h1>Muse Cleaner</h1><p class="dim">Leak-free Muse entry for Mac <span id="version"></span></p></div></header>
@@ -53,9 +54,10 @@ footer button{padding:6px 14px}
 <section class="grid">
 <button data-op="doctor">Doctor</button><button data-op="verify">Verify</button><button data-op="rollback">Rollback</button>
 <button data-op="clean">Clean cache</button><button data-op="cleanSession">Clean session</button><button data-op="cleanRestore">Undo clean</button>
+<button data-op="report">Support report</button><button data-op="shortcut">Add to Desktop</button>
 </section>
 <p class="card" id="verdict" role="status">Ready. Start your VPN, then press AutoFix.</p>
-<section class="card" id="out" hidden><pre></pre></section>
+<section class="card" id="out" hidden><button id="copy">Copy text</button><pre></pre></section>
 <section class="card"><ol id="steps"></ol></section>
 <footer class="dim"><span id="hint">Always start Muse from here: the fence exists only for a Muse launched by AutoFix.</span><button id="quit">Quit</button></footer>
 </main>
@@ -110,6 +112,7 @@ async function start(op,extra){
 }
 document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>start(b.dataset.op));
 $("form").onsubmit=e=>{e.preventDefault();start("setApp",{path:$("#path").value})};
+$("#copy").onclick=()=>navigator.clipboard.writeText($("#out pre").textContent).then(()=>say("Copied."),()=>say("Copy was blocked by the browser; select the text instead.",true));
 $("#quit").onclick=async()=>{
   if(!confirm("Quit Muse Cleaner? A running Muse stays fenced but is no longer watched."))return;
   try{await api("quit");ended=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);say("Muse Cleaner has quit. You can close this tab.")}catch(e){say(e.message,true)}

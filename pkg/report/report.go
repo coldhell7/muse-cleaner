@@ -49,7 +49,7 @@ func Redact(text string) string {
 		}
 		return p
 	})
-	for _, env := range []string{"USERNAME", "COMPUTERNAME", "USERDOMAIN"} {
+	for _, env := range []string{"USERNAME", "USER", "COMPUTERNAME", "USERDOMAIN"} {
 		if v := os.Getenv(env); len(v) >= 3 {
 			// Whole-word only: a short username like "ano" must not
 			// mangle ordinary words ("another" -> "<username>ther").

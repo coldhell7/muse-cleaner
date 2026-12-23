@@ -8,8 +8,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/dalroot/muse-cleaner/pkg/macos"
@@ -27,6 +29,8 @@ const usage = `muse-cleaner %s for macOS
   muse-cleaner rollback             close Muse and restore proxy settings
   muse-cleaner clean [--session] [--dry-run]
   muse-cleaner clean restore        put the newest clean backup back
+  muse-cleaner report               redacted support report (also copied)
+  muse-cleaner create-launcher      shortcut on the Desktop
   muse-cleaner app <path|auto>      set where Muse.app is
   muse-cleaner version
 `
@@ -97,6 +101,18 @@ func runCommand(cmd string, args []string) error {
 			return err
 		}
 		fmt.Print(msg)
+	case "report":
+		text := macos.SupportReport(Version)
+		fmt.Print(text)
+		copyCmd := exec.Command("/usr/bin/pbcopy")
+		copyCmd.Stdin = strings.NewReader(text)
+		return copyCmd.Run()
+	case "create-launcher":
+		link, err := shortcut()
+		if err != nil {
+			return err
+		}
+		fmt.Println("Created", link)
 	case "app":
 		if len(args) != 1 {
 			return fmt.Errorf("usage: muse-cleaner app <path|auto>")
@@ -113,6 +129,14 @@ func runCommand(cmd string, args []string) error {
 		return fmt.Errorf("unknown command %q (try: muse-cleaner help)", cmd)
 	}
 	return nil
+}
+
+func shortcut() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return macos.CreateDesktopShortcut(exe)
 }
 
 func clean(restore, session, dryRun bool) (string, error) {
