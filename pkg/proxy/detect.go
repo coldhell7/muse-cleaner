@@ -2,8 +2,11 @@ package proxy
 
 import (
 	"bufio"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"strconv"
@@ -199,6 +202,32 @@ func probeCandidate(p DetectedProxy, timeout time.Duration) (DetectedProxy, bool
 	return p, false
 }
 
+// carriesTLS confirms that p really forwards traffic by completing an HTTPS
+// request, certificate check included. Some apps run a local web server
+// (media players, for casting) that answers CONNECT with 200 and then goes
+// silent; the protocol probe alone mistakes those for a proxy.
+func carriesTLS(p DetectedProxy, target string, roots *x509.CertPool) bool {
+	transport, err := HTTPTransportForProxy(p.URL())
+	if err != nil {
+		return false
+	}
+	defer transport.CloseIdleConnections()
+	transport.TLSClientConfig = &tls.Config{RootCAs: roots}
+	client := &http.Client{
+		Timeout:   8 * time.Second,
+		Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := client.Head(target)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return true
+}
+
 // DetectLocalProxies finds every working local proxy, from any client, in
 // source-priority order: environment, Windows system proxy, WinHTTP, then
 // all loopback listeners. Only candidates that pass a real protocol probe
@@ -239,6 +268,7 @@ func DetectLocalProxies(timeout time.Duration) []DetectedProxy {
 	for i, c := range uniq {
 		go func(idx int, c DetectedProxy) {
 			p, ok := probeCandidate(c, timeout)
+			ok = ok && carriesTLS(p, "https://"+probeTarget, nil)
 			results <- result{idx, p, ok}
 		}(i, c)
 	}
